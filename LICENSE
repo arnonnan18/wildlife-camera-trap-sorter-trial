@@ -1,0 +1,27 @@
+Wildlife Camera Trap Sorter — Trial License
+Copyright (c) 2026 Arnon Rokprai. All rights reserved.
+
+This is a free TRIAL version, provided for evaluation only.
+
+You MAY:
+  - download and run this software on your own computers to evaluate it;
+  - use it to sort your own camera-trap photos and videos during evaluation.
+
+You MAY NOT, without written permission from the author:
+  - modify, adapt, translate or create derivative works of the software;
+  - redistribute, re-host, sell, sublicense or publish the software or any part of it;
+  - remove or alter copyright notices, credits or the trial limitations;
+  - use the software for commercial purposes.
+
+Third-party components keep their own licenses:
+  - MegaDetector (Microsoft AI for Good / Dan Morris) — MIT License
+  - SpeciesNet (Google) — Apache License 2.0
+  - ONNX Runtime Web (Microsoft) — MIT License
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY
+ARISING FROM THE USE OF THE SOFTWARE. AI suggestions may be wrong; always verify
+species identifications before using them in research or reports.
+
+ใบอนุญาตรุ่นทดลอง: ใช้ทดลองได้ฟรีบนเครื่องของคุณเอง ห้ามแก้ไข แจกจ่ายต่อ
+หรือใช้เชิงพาณิชย์โดยไม่ได้รับอนุญาตเป็นลายลักษณ์อักษรจากผู้พัฒนา

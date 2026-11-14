@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="author" content="Arnon Rokprai">
+<meta name="copyright" content="© 2026 Arnon Rokprai">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wildlife Camera Trap Sorter (Trial)</title>
+<style>
+:root{
+  --bg:#f4f2ec; --panel:#ffffff; --ink:#1f2a24; --muted:#6b756f; --line:#dcd8cc;
+  --accent:#2f6b4f; --accent-ink:#fff; --warn:#b5651d; --sel:#e3efe8;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#141815;--panel:#1d221e;--ink:#e6ebe7;--muted:#98a39c;--line:#2f3631;--accent:#5fae86;--accent-ink:#0d1410;--sel:#24352b;--warn:#e29a55}
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.45 "Sarabun","Noto Sans Thai",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+input,select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 7px}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header h1{font-size:16px;margin:0 8px 0 0;white-space:nowrap}
+header h1 .credit{font-size:11px;font-weight:400;color:var(--muted);margin-left:4px}
+.copyright{font-size:11px;color:var(--muted);text-align:center;padding-top:6px;border-top:1px solid var(--line)}
+header .grow{flex:1}
+.prog{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.bar{width:160px;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);width:0}
+main{display:grid;grid-template-columns:1fr 330px;height:calc(100% - 56px)}
+#stage{display:flex;flex-direction:column;min-width:0;min-height:0}
+#viewer{flex:1;display:flex;align-items:center;justify-content:center;background:#0c0f0d;position:relative;min-height:0;overflow:hidden}
+#viewer img,#viewer video{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center;transition:transform .1s}
+#viewer .info{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;padding:6px 10px;border-radius:8px;font-size:13px;max-width:70%}
+#viewer .tag{position:absolute;right:10px;top:10px;background:var(--accent);color:var(--accent-ink);padding:6px 12px;border-radius:8px;font-weight:600}
+#viewer .tag.none{background:#555;color:#ddd;font-weight:400}
+#viewer .nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.45);color:#fff;border:none;font-size:22px;width:42px;height:60px}
+#viewer .nav.l{left:6px} #viewer .nav.r{right:6px}
+.aviwrap{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%}
+.aviwrap canvas{max-width:100%;max-height:calc(100% - 44px);object-fit:contain}
+.vbar{display:flex;gap:8px;align-items:center;width:min(640px,90%);padding:6px;color:#ddd;font-size:12px}
+.vbar input{flex:1}
+.vbar button{background:#333;color:#fff;border-color:#555}
+.vmsg{color:#ddd;text-align:center;padding:20px}
+.vmsg small{color:#999}
+#strip .th .vic{position:absolute;right:4px;top:2px;font-size:14px;z-index:1}
+#empty{color:#cfd6d1;text-align:center;max-width:520px;padding:20px}
+#empty h2{margin:0 0 8px;font-size:20px}
+#empty p{color:#9aa59f}
+#strip{display:flex;gap:4px;padding:6px;overflow-x:auto;background:var(--panel);border-top:1px solid var(--line);height:86px;flex:none}
+#strip .th{flex:none;width:96px;height:72px;position:relative;border:2px solid transparent;border-radius:6px;overflow:hidden;cursor:pointer;background:#222}
+#strip .th img{width:100%;height:100%;object-fit:cover}
+#strip .th.cur{border-color:var(--accent)}
+#strip .th span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#strip .th span.n{background:rgba(80,80,80,.7)}
+#strip .th .ev{position:absolute;left:3px;top:3px;font-size:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:4px;padding:0 4px}
+aside{border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:14px}
+aside h3{font-size:13px;margin:0 0 6px;color:var(--muted);font-weight:600;text-transform:none}
+.sp{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.sp button{text-align:left;display:flex;gap:6px;align-items:center;padding:5px 7px;font-size:13px;line-height:1.2}
+.sp button kbd{flex:none;min-width:20px;text-align:center;font:600 11px ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 3px}
+.sp button.on{background:var(--sel);border-color:var(--accent);font-weight:600}
+.sp button small{color:var(--muted);display:block;font-size:11px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row label{color:var(--muted);font-size:12px;min-width:48px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:none;border-radius:0;padding:4px 8px;font-size:12px}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.stats{font-size:12px;width:100%;border-collapse:collapse}
+.stats td{padding:2px 4px;border-bottom:1px solid var(--line)}
+.stats td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.hint{font-size:12px;color:var(--muted)}
+.chk{display:flex;gap:6px;align-items:center;font-size:13px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);max-width:640px;width:92%}
+dialog textarea{width:100%;height:260px;font:12px ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+.sped{width:100%;border-collapse:collapse;font-size:13px}
+.sped th{position:sticky;top:0;background:var(--panel);text-align:left;padding:6px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:600}
+.sped td{padding:3px 4px;border-bottom:1px solid var(--line)}
+.sped input{width:100%}
+.sped td:first-child input{width:44px;text-align:center;font-family:ui-monospace,monospace}
+.sped td:last-child{white-space:nowrap}
+.sped td:last-child button{padding:2px 7px}
+.sped input.bad{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--panel))}
+.aibox{border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.aibox>b{font-size:13px}
+.bar.wide{width:100%}
+.dot{font-size:14px;color:#999}.dot.ok{color:#2e9d5b}.dot.warn{color:#d39b21}.dot.bad{color:#c4473a}
+#viewer .aisug{position:absolute;left:10px;bottom:10px;background:rgba(20,60,40,.85);color:#fff;padding:6px 10px;border-radius:8px;font-size:13px;max-width:70%}
+#viewer .aisug kbd{background:#fff;color:#123;border-radius:4px;padding:0 4px;font:600 11px ui-monospace,monospace}
+.ov{position:absolute;pointer-events:none}
+.ov .bx{position:absolute;border:2px solid #ffd54a;border-radius:3px}
+.ov .bx span{position:absolute;left:-2px;top:-18px;background:#ffd54a;color:#222;font-size:11px;padding:0 4px;white-space:nowrap;border-radius:3px}
+.ov .bx.p{border-color:#6ec6ff}.ov .bx.p span{background:#6ec6ff}
+#strip .th span.ai{background:rgba(30,90,60,.85);font-style:italic}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.filter{display:flex;gap:6px}
+#camId{width:90px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🐾 Wildlife Camera Trap Sorter <span style="background:#f59e0b;color:#111;font-size:11px;padding:2px 7px;border-radius:9px;vertical-align:middle;font-weight:700">TRIAL</span> <small class="credit">พัฒนาโดย Arnon Rokprai</small></h1>
+  <button class="primary" id="btnOpen">📂 เปิดโฟลเดอร์ภาพ</button>
+  <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
+  <div class="filter">
+    <select id="filter" title="แสดงภาพ">
+      <option value="all">ทุกภาพ</option>
+      <option value="todo">ยังไม่คัดแยก</option>
+      <option value="done">คัดแยกแล้ว</option>
+      <option value="ai-animal">🤖 AI พบสัตว์</option>
+      <option value="ai-empty">🤖 AI ไม่พบอะไร</option>
+      <option value="ai-none">🤖 AI ยังไม่ได้ตรวจ</option>
+    </select>
+    <select id="camFilter" title="กล้อง"><option value="">ทุกกล้อง</option></select>
+  </div>
+  <div class="grow"></div>
+  <div class="prog"><span id="progTxt">0 / 0</span><div class="bar"><i id="progBar"></i></div></div>
+  <button id="btnExport" disabled>⬇️ ส่งออก CSV (ตาม Data sheet)</button>
+  <button id="btnCopy" disabled title="ใช้ได้ใน Chrome / Edge">🗂️ คัดลอกภาพแยกโฟลเดอร์ชนิด</button>
+  <button id="btnHelp">❔</button>
+</header>
+<main>
+  <section id="stage">
+    <div id="viewer">
+      <div id="empty">
+        <h2>เปิดโฟลเดอร์ภาพจากกล้องดักถ่าย</h2>
+        <p>เลือกโฟลเดอร์ที่มีโฟลเดอร์ย่อยตามกล้อง เช่น <b>SP01, SP02 …</b> หรือ <b>CM_01 …</b> แอปจะอ่านรหัสกล้องจากชื่อโฟลเดอร์ และวันเวลาจาก EXIF ของภาพ</p>
+        <p>ภาพทั้งหมดอยู่ในเครื่องคุณ ไม่มีการอัปโหลดไปที่ใด</p>
+      </div>
+    </div>
+    <div id="strip"></div>
+  </section>
+  <aside>
+    <div>
+      <h3 style="display:flex;align-items:center;gap:6px">ชนิดสัตว์ <span class="hint" style="flex:1">(กดคีย์ลัด แล้วไปภาพถัดไปอัตโนมัติ)</span><button id="btnEditSp" style="padding:3px 8px;font-size:12px">✏️ แก้ไขรายการ</button></h3>
+      <div class="sp" id="spGrid"></div>
+      <div class="row" style="margin-top:6px">
+        <input id="newSp" placeholder="เพิ่มชนิด เช่น Leopard Cat" style="flex:1">
+        <button id="btnAddSp">เพิ่ม</button>
+      </div>
+    </div>
+    <div>
+      <h3>รายละเอียด</h3>
+      <div class="row"><label>กล้อง</label><input id="camId"><button id="btnCamAll" title="ใช้รหัสนี้กับทุกภาพในโฟลเดอร์เดียวกัน">ทั้งโฟลเดอร์</button></div>
+      <div class="row" style="margin-top:6px"><label>จำนวน</label><input id="count" type="number" min="0" style="width:70px"><span class="hint">(+/- ปรับ)</span></div>
+      <div class="row" style="margin-top:6px"><label>อายุ</label><div class="seg" id="age"></div></div>
+      <div class="row" style="margin-top:6px"><label>เพศ</label><div class="seg" id="sex"></div></div>
+      <div class="row" style="margin-top:6px"><label>หมายเหตุ</label><input id="remarks" style="flex:1"></div>
+      <div class="row" style="margin-top:8px"><button id="btnEvent" title="คัดลอกชนิด/จำนวน/อายุ/เพศ ไปทุกภาพในเหตุการณ์เดียวกัน (คีย์ G)">ใช้กับทั้งเหตุการณ์ (G)</button><button id="btnClear">ล้างภาพนี้</button></div>
+    </div>
+    <div>
+      <h3>🤖 AI ช่วยคัดแยก</h3>
+      <div class="aibox">
+        <b>ขั้นที่ 1 · คัดภาพว่างออก (MegaDetector ในเบราว์เซอร์)</b>
+        <div class="row"><button id="mdLoad">โหลดโมเดล</button><input type="file" id="mdFile" accept=".onnx" hidden><span id="mdState" class="hint">ยังไม่โหลด</span></div>
+        <div class="row"><label>ความมั่นใจ</label><input id="mdThr" type="number" step="0.05" min="0.05" max="0.95" value="0.2" style="width:64px"><span class="hint">ขั้นต่ำที่นับว่าพบ</span></div>
+        <div class="row"><button class="primary" id="mdRun" disabled>▶ ตรวจภาพในรายการ</button><button id="mdStop">⏹ หยุด</button></div>
+        <div class="bar wide"><i id="mdBar"></i></div><div id="mdProg" class="hint"></div>
+        <button id="mdApply">ติดป้าย EMPTY ให้ภาพที่ AI ไม่พบอะไร</button>
+      </div>
+      <div class="aibox">
+        <b>ขั้นที่ 2 · ระบุชนิดสัตว์ (SpeciesNet บนเครื่อง)</b>
+        <div class="row"><span id="snDot" class="dot">●</span><span id="snState" class="hint">ยังไม่เชื่อมต่อ</span></div>
+        <div class="row"><input id="snRoot" placeholder="ที่อยู่โฟลเดอร์ที่เปิด เช่น E:\CameraTrap\Round 4" style="flex:1"><button id="snCheck">ตรวจ</button></div>
+        <label class="chk"><input type="checkbox" id="snOnlyAnimal" checked> ส่งเฉพาะภาพที่ขั้นที่ 1 พบสัตว์</label>
+        <label class="chk"><input type="checkbox" id="snVideos"> รวมวิดีโอด้วย (ช้ามาก)</label>
+        <div class="row"><button class="primary" id="snRun" disabled>▶ ส่งไประบุชนิด</button><button id="snStop">⏹ หยุด</button></div>
+        <div class="bar wide"><i id="snBar"></i></div><div id="snProg" class="hint"></div>
+        <div class="row"><button id="snApply">ยอมรับคำแนะนำที่มั่นใจ ≥</button><input id="snThr" type="number" value="0.8" step="0.05" min="0.1" max="1" style="width:60px"></div>
+      </div>
+      <p class="hint" style="margin:4px 0 0">กด <b>Enter</b> เพื่อยอมรับคำแนะนำ AI ของภาพที่กำลังดู</p>
+    </div>
+    <div>
+      <h3>ตั้งค่า</h3>
+      <label class="chk"><input type="checkbox" id="autoNext" checked> ไปภาพถัดไปหลังเลือกชนิด</label>
+      <label class="chk"><input type="checkbox" id="skipDone"> ข้ามภาพที่คัดแยกแล้ว</label>
+      <div class="row" style="margin-top:6px"><label>Event</label><span class="hint">ภาพห่างกันไม่เกิน</span><input id="gap" type="number" min="1" value="60" style="width:64px"><span class="hint">วินาที = เหตุการณ์เดียวกัน</span></div>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="exportEmpty"> ส่งออกภาพว่าง/คน ด้วย</label>
+    </div>
+    <div>
+      <h3>สรุป</h3>
+      <table class="stats" id="stats"></table>
+    </div>
+    <div class="hint">
+      <b>คีย์ลัด</b>: ← → เลื่อนภาพ · ตัวเลข/ตัวอักษร เลือกชนิด · G ใช้กับทั้งเหตุการณ์ · Space เล่น/หยุดวิดีโอ · Z ซูม · Backspace ล้าง · ความคืบหน้าบันทึกในเบราว์เซอร์อัตโนมัติ
+    </div>
+      <div class="copyright">© 2026 Arnon Rokprai · Wildlife Camera Trap Sorter<br>พัฒนาโดย Arnon Rokprai สงวนลิขสิทธิ์<br>รุ่นทดลอง (Trial) จำกัด 200 ไฟล์ต่อครั้ง</div>
+  </aside>
+</main>
+
+<dialog id="spEditor" style="max-width:760px">
+  <h3 style="margin-top:0">แก้ไขรายการชนิดสัตว์</h3>
+  <p class="hint" style="margin-top:-6px">แก้รหัส (ใช้ในคอลัมน์ species ตอนส่งออก), ชื่อไทย และคีย์ลัด (1 ตัวอักษร) · แก้รหัสแล้ว ภาพที่ติดป้ายด้วยรหัสเดิมจะเปลี่ยนตามให้อัตโนมัติ · ลบชนิดออกจากรายการ ป้ายในภาพที่ติดไว้แล้วยังอยู่ · คีย์ที่สงวนไว้: G, Z, +, −, Space</p>
+  <div style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px">
+    <table class="sped"><thead><tr><th>คีย์</th><th>รหัส / ชื่อที่ส่งออก</th><th>ชื่อไทย</th><th></th></tr></thead><tbody id="spRows"></tbody></table>
+  </div>
+  <div id="spErr" class="hint" style="color:var(--warn);min-height:18px;margin-top:6px"></div>
+  <div class="row" style="justify-content:space-between;margin-top:6px">
+    <div class="row">
+      <button id="spAddRow">➕ เพิ่มแถว</button>
+      <button id="spSmall" title="เพิ่มชนิดสัตว์ขนาดเล็กที่พบบ่อยในป่าไทย (ไม่ซ้ำกับที่มีอยู่)">🐿️ เพิ่มชุดสัตว์ขนาดเล็ก</button>
+      <button id="spReset">↺ คืนค่าเริ่มต้น</button>
+    </div>
+    <div class="row">
+      <button id="spCancel">ยกเลิก</button>
+      <button class="primary" id="spSave">บันทึก</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="help">
+  <h3 style="margin-top:0">วิธีใช้</h3>
+  <ol>
+    <li>กด <b>เปิดโฟลเดอร์ภาพ</b> เลือกโฟลเดอร์รอบสำรวจ (เช่น Round1) ที่มีโฟลเดอร์ย่อยตามกล้อง</li>
+    <li>ดูภาพแล้วกดคีย์ลัดของชนิดสัตว์ แอปจะเลื่อนไปภาพถัดไปเอง ภาพที่ไม่มีสัตว์กด <b>0</b></li>
+    <li>ภาพต่อเนื่องที่ห่างกันไม่เกินค่าที่ตั้ง (ค่าเริ่มต้น 60 วินาที) จะถูกรวมเป็น <b>Event</b> เดียวกัน กด <b>G</b> เพื่อใช้ชนิดเดียวกันกับทั้งเหตุการณ์</li>
+    <li>กด <b>ส่งออก CSV</b> ได้ไฟล์คอลัมน์ CameraID, species, year, month, day, hour, minute, second, count, Age, Sex, Events, Path, Remarks คัดลอกไปวางใน Data sheet ได้ทันที</li>
+    <li>(Chrome/Edge) กด <b>คัดลอกภาพแยกโฟลเดอร์ชนิด</b> แล้วเลือกโฟลเดอร์ปลายทาง แอปจะคัดลอกภาพเป็น <code>ชนิด/กล้อง_วันที่_เวลา_ชื่อเดิม</code> โดยไม่แก้ไขไฟล์ต้นฉบับ</li>
+  </ol>
+  <p class="hint">ความคืบหน้าบันทึกในเบราว์เซอร์นี้ตามชื่อไฟล์ เปิดโฟลเดอร์เดิมอีกครั้งจะทำต่อจากเดิมได้</p>
+  <p class="hint">© 2026 Arnon Rokprai — พัฒนาโดย Arnon Rokprai สงวนลิขสิทธิ์</p>
+  <div style="text-align:right"><button onclick="help.close()">ปิด</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const IMG_EXT = /\.(jpe?g|png|webp|bmp|gif)$/i;
+const VID_EXT = /\.(mp4|mov|avi|m4v|webm)$/i;
+const STORE = "ctSorterTrial.v1";
+
+const DEFAULT_SPECIES = [
+  {code:"EMPTY", th:"ไม่มีสัตว์", key:"0"},
+  {code:"SBR", th:"กวางป่า (Sambar)", key:"1"},
+  {code:"GAR", th:"กระทิง (Gaur)", key:"2"},
+  {code:"MTJ", th:"เก้ง (Muntjac)", key:"3"},
+  {code:"PIG", th:"หมูป่า (Wild Pig)", key:"4"},
+  {code:"BTG", th:"วัวแดง (Banteng)", key:"5"},
+  {code:"ELD", th:"ละองละมั่ง (Eld's Deer)", key:"6"},
+  {code:"EPT", th:"ช้างป่า (Elephant)", key:"7"},
+  {code:"Golden jackal", th:"หมาจิ้งจอก", key:"8"},
+  {code:"Northern Pig-tailed Macaque", th:"ลิงกัง", key:"9"},
+  {code:"Rhesus Macaque", th:"ลิงวอก", key:"q"},
+  {code:"Serows", th:"เลียงผา", key:"w"},
+  {code:"Malayan Porcupine", th:"เม่นใหญ่", key:"e"},
+  {code:"Tiger", th:"เสือโคร่ง", key:"r"},
+  {code:"Asian Wild Dog", th:"หมาใน", key:"t"},
+  {code:"Crab-eating Mongoose", th:"พังพอนกินปู", key:"y"},
+  {code:"Hog Badger", th:"หมูหริ่ง", key:"u"},
+  {code:"Red Junglefowl", th:"ไก่ป่า", key:"i"},
+  {code:"Kalij Pheasant", th:"ไก่ฟ้าหลังขาว", key:"o"},
+  {code:"Asiatic Black Bear", th:"หมีควาย", key:"p"},
+  {code:"Leopard Cat", th:"แมวดาว", key:"a"},
+  {code:"หนู", th:"หนู (Rat)", key:"s"},
+  {code:"กระรอก", th:"กระรอก (Squirrel)", key:"d"},
+  {code:"Bird", th:"นก (อื่นๆ)", key:"f"},
+  {code:"HUMAN", th:"คน / ยานพาหนะ", key:"h"},
+  {code:"Domestic", th:"สัตว์เลี้ยง/ปศุสัตว์", key:"j"},
+  {code:"Unknown", th:"ไม่ทราบชนิด", key:"k"},
+];
+const NON_ANIMAL = new Set(["EMPTY","HUMAN"]);
+const AGES = ["ADT","SDT","JVN","YUG"];
+const SEXES = ["M","F","U"];
+const FREE_KEYS = "lxcvbnm".split("");
+
+let state = loadState();      // {species:[], labels:{key:{...}}, cams:{folder:camId}, settings}
+let items = [];               // {file, rel, folder, name, isVid, ts, key}
+let view = [];                // indices into items
+let pos = 0;
+let zoom = 1;
+
+function loadState(){
+  try{ const s = JSON.parse(localStorage.getItem(STORE)); if(s && s.species) return s; }catch(e){}
+  return {species: DEFAULT_SPECIES.slice(), labels:{}, cams:{}, settings:{}};
+}
+let saveT;
+function saveState(){
+  clearTimeout(saveT);
+  saveT = setTimeout(()=>{ try{ localStorage.setItem(STORE, JSON.stringify(state)); }catch(e){ toast("บันทึกในเบราว์เซอร์ไม่ได้ — ส่งออก CSV ไว้ก่อน"); } }, 300);
+}
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2200); }
+
+/* ---------- EXIF DateTimeOriginal ---------- */
+async function readExifDate(file){
+  try{
+    const buf = await file.slice(0, 256*1024).arrayBuffer();
+    const v = new DataView(buf);
+    if(v.getUint16(0) !== 0xFFD8) return null;
+    let o = 2;
+    while(o < v.byteLength - 4){
+      const marker = v.getUint16(o);
+      const len = v.getUint16(o+2);
+      if(marker === 0xFFE1 && v.getUint32(o+4) === 0x45786966){ return parseTiff(v, o+10); }
+      if((marker & 0xFF00) !== 0xFF00) break;
+      o += 2 + len;
+    }
+  }catch(e){}
+  return null;
+}
+function parseTiff(v, t){
+  const le = v.getUint16(t) === 0x4949;
+  const u16 = p => v.getUint16(p, le), u32 = p => v.getUint32(p, le);
+  const readStr = (p,n) => { let s=""; for(let i=0;i<n;i++){ const c=v.getUint8(p+i); if(!c) break; s+=String.fromCharCode(c);} return s; };
+  const ifd = (off) => {
+    const out = {}; const n = u16(t+off);
+    for(let i=0;i<n;i++){
+      const e = t+off+2+i*12; const tag=u16(e), type=u16(e+2), cnt=u32(e+4);
+      if(type===2){ out[tag] = readStr(cnt>4 ? t+u32(e+8) : e+8, cnt); }
+      else if(type===4 || type===3){ out[tag] = type===4 ? u32(e+8) : u16(e+8); }
+    }
+    return out;
+  };
+  const i0 = ifd(u32(t+4));
+  let d = null;
+  if(i0[0x8769]){ const ex = ifd(i0[0x8769]); d = ex[0x9003] || ex[0x9004]; }
+  d = d || i0[0x0132];
+  if(!d) return null;
+  const m = d.match(/(\d{4})[:\-](\d{2})[:\-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+  if(!m) return null;
+  return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6]).getTime();
+}
+
+/* ---------- AVI (MJPEG) support: browsers cannot play .avi, so frames are decoded here ---------- */
+const fourcc = (v,p) => String.fromCharCode(v.getUint8(p),v.getUint8(p+1),v.getUint8(p+2),v.getUint8(p+3));
+function parseIdit(str){
+  str = str.replace(/\0/g,"").trim();
+  let m = str.match(/(\d{4})[:\/\-](\d{1,2})[:\/\-](\d{1,2})[ T]+(\d{1,2}):(\d{2}):(\d{2})/);
+  if(m) return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6]).getTime();
+  m = str.match(/([A-Za-z]{3})\s+(\d{1,2})\s+(\d{1,2}):(\d{2}):(\d{2})\s+(\d{4})/);
+  if(m){ const mo = "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(m[1].toLowerCase())/3; if(mo>=0) return new Date(+m[6], mo, +m[2], +m[3], +m[4], +m[5]).getTime(); }
+  return null;
+}
+async function readAviDate(file){
+  try{
+    const buf = await file.slice(0, 64*1024).arrayBuffer(); const v = new DataView(buf);
+    for(let p=12; p < v.byteLength-12; p++){
+      if(v.getUint32(p) === 0x49444954){ // "IDIT"
+        const n = v.getUint32(p+4, true); let t=""; for(let i=0;i<n && p+8+i<v.byteLength;i++) t += String.fromCharCode(v.getUint8(p+8+i));
+        return parseIdit(t);
+      }
+    }
+  }catch(e){}
+  return null;
+}
+async function aviIndex(it){
+  if(it.avi) return it.avi;
+  const buf = await it.file.arrayBuffer(); const v = new DataView(buf);
+  if(fourcc(v,0) !== "RIFF" || fourcc(v,8) !== "AVI ") throw new Error("not AVI");
+  let usPerFrame = 0; const frames = [];
+  const walk = (start, end, inMovi) => {
+    let p = start;
+    while(p + 8 <= end){
+      const id = fourcc(v,p), size = v.getUint32(p+4, true);
+      if(p + 8 + size > v.byteLength + 1) break;
+      if(id === "LIST" || id === "RIFF"){ const t = fourcc(v,p+8); walk(p+12, p+8+size, inMovi || t === "movi"); }
+      else if(id === "avih") usPerFrame = v.getUint32(p+8, true);
+      else if(inMovi && /^\d\d(dc|db)$/.test(id) && size > 4 && v.getUint16(p+8) === 0xFFD8) frames.push([p+8, size]);
+      p += 8 + size + (size & 1);
+    }
+  };
+  walk(12, v.byteLength, false);
+  if(!frames.length){ // fallback: scan for JPEG start/end markers
+    for(let p=0, st=-1; p < v.byteLength-1; p++){
+      const w = v.getUint16(p);
+      if(st < 0 && w === 0xFFD8 && v.getUint8(p+2) === 0xFF) st = p;
+      else if(st >= 0 && w === 0xFFD9){ frames.push([st, p+2-st]); st = -1; }
+    }
+  }
+  if(!frames.length) throw new Error("no MJPEG frames");
+  return it.avi = {frames, fps: usPerFrame ? Math.min(60, Math.max(1, 1e6/usPerFrame)) : 10};
+}
+/* MOV / MP4: parse the sample table. MJPEG → frame player; H.264/H.265 → WebCodecs decoder */
+async function movInfo(it){
+  if(it.mv) return it.mv;
+  const f = it.file; let p = 0, buf = null;
+  while(p + 8 <= f.size){
+    const h = new DataView(await f.slice(p, p+16).arrayBuffer());
+    let size = h.getUint32(0); const type = fourcc(h,4);
+    if(size === 1) size = Number(h.getBigUint64(8)); else if(size === 0) size = f.size - p;
+    if(size < 8) break;
+    if(type === "moov"){ buf = await f.slice(p, p+size).arrayBuffer(); break; }
+    p += size;
+  }
+  if(!buf) throw new Error("ไม่พบข้อมูล moov");
+  const v = new DataView(buf); const tracks = []; let tr = null;
+  const walk = (start, end) => {
+    let q = start;
+    while(q + 8 <= end){
+      let size = v.getUint32(q); const type = fourcc(v, q+4); let hdr = 8;
+      if(size === 1){ size = Number(v.getBigUint64(q+8)); hdr = 16; } else if(size === 0) size = end - q;
+      if(size < hdr || q + size > end) break;
+      const d = q + hdr;
+      if(type === "trak"){ tr = {}; tracks.push(tr); walk(d, q+size); }
+      else if(["moov","mdia","minf","stbl"].includes(type)) walk(d, q+size);
+      else if(tr){
+        if(type === "hdlr") tr.handler = fourcc(v, d+8);
+        else if(type === "mdhd"){ const ver = v.getUint8(d); tr.timescale = v.getUint32(d + (ver ? 20 : 12)); tr.duration = ver ? Number(v.getBigUint64(d+24)) : v.getUint32(d+16); }
+        else if(type === "stsd"){
+          const e = d + 8, esz = v.getUint32(e); tr.codec = fourcc(v, e+4);
+          tr.w = v.getUint16(e+32); tr.h = v.getUint16(e+34);
+          let c = e + 86;
+          while(c + 8 <= e + esz){ const cs = v.getUint32(c), ct = fourcc(v, c+4); if(cs < 8) break;
+            if(ct === "avcC" || ct === "hvcC"){ tr.desc = new Uint8Array(buf, c+8, cs-8).slice(); tr.descType = ct; }
+            c += cs; }
+        }
+        else if(type === "stsz"){ const ss = v.getUint32(d+4), n = v.getUint32(d+8); tr.sizes = ss ? new Array(n).fill(ss) : Array.from({length:n}, (_,i) => v.getUint32(d+12+i*4)); }
+        else if(type === "stsc"){ const n = v.getUint32(d+4); tr.stsc = Array.from({length:n}, (_,i) => [v.getUint32(d+8+i*12), v.getUint32(d+12+i*12)]); }
+        else if(type === "stco"){ const n = v.getUint32(d+4); tr.chunks = Array.from({length:n}, (_,i) => v.getUint32(d+8+i*4)); }
+        else if(type === "co64"){ const n = v.getUint32(d+4); tr.chunks = Array.from({length:n}, (_,i) => Number(v.getBigUint64(d+8+i*8))); }
+        else if(type === "stss"){ const n = v.getUint32(d+4); tr.sync = new Set(Array.from({length:n}, (_,i) => v.getUint32(d+8+i*4))); }
+        else if(type === "stts"){ const n = v.getUint32(d+4); tr.stts = Array.from({length:n}, (_,i) => [v.getUint32(d+8+i*8), v.getUint32(d+12+i*8)]); }
+        else if(type === "ctts"){ const n = v.getUint32(d+4); tr.ctts = Array.from({length:n}, (_,i) => [v.getUint32(d+8+i*8), v.getInt32(d+12+i*8)]); }
+      }
+      q += size;
+    }
+  };
+  walk(8, v.byteLength);
+  const t = tracks.find(x => x.handler === "vide") || tracks.find(x => x.sizes);
+  if(!t || !t.sizes || !t.chunks) throw new Error("ไม่พบแทร็กวิดีโอ");
+  it.codec = t.codec;
+  // sample offsets, timing, key flags
+  const N = t.sizes.length, ts = t.timescale || 1000, samples = new Array(N);
+  let s = 0;
+  for(let c = 0; c < t.chunks.length && s < N; c++){
+    let spc = 1; for(const [first, n] of (t.stsc || [[1,1]])) if(first <= c+1) spc = n; else break;
+    let off = t.chunks[c];
+    for(let k = 0; k < spc && s < N; k++, s++){ samples[s] = {off, len: t.sizes[s]}; off += t.sizes[s]; }
+  }
+  samples.length = s;
+  let dts = 0, i = 0;
+  for(const [cnt, delta] of (t.stts || [[s, ts/10]])) for(let k = 0; k < cnt && i < s; k++, i++){ samples[i].dts = dts; samples[i].dur = delta; dts += delta; }
+  for(; i < s; i++){ samples[i].dts = dts; samples[i].dur = ts/10; dts += ts/10; }
+  i = 0; for(const [cnt, o] of (t.ctts || [])) for(let k = 0; k < cnt && i < s; k++, i++) samples[i].cto = o;
+  samples.forEach((x, j) => { x.ts = Math.round((x.dts + (x.cto || 0)) * 1e6 / ts); x.durUs = Math.round(x.dur * 1e6 / ts); x.key = t.sync ? t.sync.has(j+1) : true; });
+  const secs = t.duration ? t.duration / ts : dts / ts;
+  const fps = secs ? Math.min(60, Math.max(1, s / secs)) : 10;
+  const info = {codec: t.codec, samples, fps, w: t.w, h: t.h, desc: t.desc};
+  if(/^(jpeg|mjpa|mjpb|AVDJ|dmb1|MJPG|mjpg)$/.test(t.codec || "")) info.kind = "mjpeg";
+  else if(t.desc && /^(avc1|avc3|hvc1|hev1)$/.test(t.codec)){ info.kind = "wc"; info.codecStr = codecString(t.codec, t.desc); }
+  else info.kind = "unsupported";
+  return it.mv = info;
+}
+function codecString(fmt, d){
+  const hx = n => n.toString(16).padStart(2, "0");
+  if(fmt.startsWith("avc")) return `${fmt}.${hx(d[1])}${hx(d[2])}${hx(d[3])}`.toLowerCase();
+  // hvcC
+  const space = d[1] >> 6, tier = (d[1] >> 5) & 1, prof = d[1] & 31;
+  let compat = ((d[2]<<24)|(d[3]<<16)|(d[4]<<8)|d[5]) >>> 0, rev = 0;
+  for(let k = 0; k < 32; k++){ rev = (rev << 1) | (compat & 1); compat >>>= 1; }
+  const cons = [...d.slice(6, 12)]; while(cons.length && !cons[cons.length-1]) cons.pop();
+  return `${fmt}.${["","A","B","C"][space]}${prof}.${(rev>>>0).toString(16)}.${tier?"H":"L"}${d[12]}${cons.length ? "." + cons.map(x => x.toString(16)).join(".") : ""}`;
+}
+async function wcConfig(info){
+  if(!window.VideoDecoder) return null;
+  const cfg = {codec: info.codecStr, description: info.desc, codedWidth: info.w, codedHeight: info.h, optimizeForLatency: true};
+  try{ const r = await VideoDecoder.isConfigSupported(cfg); return r.supported ? cfg : null; }catch(e){ return null; }
+}
+async function movIndex(it){
+  const info = await movInfo(it);
+  if(info.kind !== "mjpeg") throw new Error("codec " + info.codec);
+  return it.avi = {frames: info.samples.map(x => [x.off, x.len]), fps: info.fps};
+}
+/* WebCodecs player for H.264 / H.265 */
+async function startWC(it, host, info, cfg){
+  stopPlayer();
+  const wrap = document.createElement("div"); wrap.className = "media aviwrap";
+  wrap.innerHTML = `<canvas></canvas><div class="vbar"><button class="pp">⏸</button><input type="range" min="0" value="0"><span class="fc">กำลังโหลดวิดีโอ…</span></div>`;
+  host.appendChild(wrap);
+  const cv = wrap.querySelector("canvas"), ctx = cv.getContext("2d"), rng = wrap.querySelector("input"), fc = wrap.querySelector(".fc"), pp = wrap.querySelector(".pp");
+  const S = info.samples, N = S.length, t0 = Math.min(...S.slice(0, 30).map(x => x.ts));
+  const pl = player = {playing:true, stopped:false, i:0, frames:[], t:0, drop:-Infinity, feeding:false, flushed:false, cur:t0};
+  rng.max = N - 1;
+  let dec;
+  const mk = () => {
+    try{ dec?.close(); }catch(e){}
+    dec = new VideoDecoder({
+      output: fr => { if(pl.stopped || fr.timestamp < pl.drop){ fr.close(); return; } pl.frames.push(fr); pl.frames.sort((a,b) => a.timestamp - b.timestamp); },
+      error: e => { fc.textContent = "ถอดรหัสวิดีโอไม่ได้: " + e.message; pl.playing = false; }
+    });
+    dec.configure(cfg); pl.flushed = false;
+  };
+  pl.cleanup = () => { pl.frames.forEach(f => f.close()); pl.frames = []; try{ dec.close(); }catch(e){} };
+  const keyBefore = j => { while(j > 0 && !S[j].key) j--; return j; };
+  const feed = async (limit) => {
+    if(pl.feeding) return; pl.feeding = true;
+    try{
+      while(!pl.stopped && pl.i < N && (limit != null ? pl.i <= limit : pl.frames.length + dec.decodeQueueSize < 12)){
+        const d0 = dec, i0 = pl.i; const x = S[i0]; const data = await it.file.slice(x.off, x.off + x.len).arrayBuffer();
+        if(pl.stopped || d0 !== dec || i0 !== pl.i || dec.state !== "configured") return;
+        dec.decode(new EncodedVideoChunk({type: x.key ? "key" : "delta", timestamp: x.ts, duration: x.durUs, data}));
+        pl.i++;
+      }
+      if(pl.i >= N && !pl.flushed && dec.state === "configured"){ pl.flushed = true; await dec.flush().catch(()=>{}); }
+    } finally { pl.feeding = false; }
+  };
+  const show = fr => {
+    if(cv.width !== fr.displayWidth){ cv.width = fr.displayWidth; cv.height = fr.displayHeight; }
+    ctx.drawImage(fr, 0, 0, cv.width, cv.height);
+    pl.cur = fr.timestamp; fr.close();
+    const k = Math.min(N-1, Math.round((pl.cur - t0) / 1e6 * info.fps));
+    rng.value = k; fc.textContent = `${k+1}/${N} · ${info.fps.toFixed(0)} fps · ${info.codec}`;
+  };
+  const restartAt = (j, dropBefore) => { pl.frames.forEach(f => f.close()); pl.frames = []; mk(); pl.i = keyBefore(j); pl.drop = dropBefore; };
+  const tick = async () => {
+    if(pl.stopped || !pl.playing) return;
+    feed();
+    if(pl.frames.length && (pl.frames.length > 3 || pl.flushed)) show(pl.frames.shift());
+    else if(pl.flushed && !pl.frames.length && !pl.feeding && dec.decodeQueueSize === 0) restartAt(0, -Infinity); // loop
+    pl.t = setTimeout(tick, 1000 / info.fps);
+  };
+  pl.toggle = () => {
+    pl.playing = !pl.playing; pp.textContent = pl.playing ? "⏸" : "▶";
+    if(pl.playing){ const j = Math.min(N-1, Math.round((pl.cur - t0) / 1e6 * info.fps)); restartAt(j, pl.cur + 1); tick(); }
+  };
+  pp.onclick = pl.toggle;
+  let seekTok = 0;
+  rng.oninput = async () => {
+    const tok = ++seekTok; pl.playing = false; pp.textContent = "▶"; clearTimeout(pl.t);
+    const j = +rng.value; const target = t0 + j / info.fps * 1e6;
+    restartAt(j, -Infinity); pl.drop = target - 1e6 / info.fps * 1.5;
+    await feed(Math.min(N-1, j + 4)); await dec.flush().catch(()=>{});
+    if(tok !== seekTok || pl.stopped) return;
+    let best = null; for(const f of pl.frames){ if(!best || Math.abs(f.timestamp - target) < Math.abs(best.timestamp - target)) best = f; }
+    pl.frames = pl.frames.filter(f => f !== best ? (f.close(), false) : false);
+    if(best) show(best);
+  };
+  mk(); tick();
+}
+async function wcThumb(it, info, cfg){
+  return new Promise(async (res, rej) => {
+    let done = false;
+    const dec = new VideoDecoder({
+      output: fr => { if(done){ fr.close(); return; } done = true;
+        const c = document.createElement("canvas"); c.width = 192; c.height = Math.round(fr.displayHeight * 192 / fr.displayWidth);
+        c.getContext("2d").drawImage(fr, 0, 0, c.width, c.height); fr.close(); res(c.toDataURL("image/jpeg", 0.7)); },
+      error: e => rej(e)
+    });
+    dec.configure(cfg);
+    for(let j = 0; j < Math.min(8, info.samples.length) && !done; j++){ const x = info.samples[j];
+      dec.decode(new EncodedVideoChunk({type: x.key ? "key" : "delta", timestamp: x.ts, duration: x.durUs, data: await it.file.slice(x.off, x.off+x.len).arrayBuffer()})); }
+    dec.flush().then(() => { if(!done) rej(new Error("no frame")); }).catch(rej).finally(() => { try{ dec.close(); }catch(e){} });
+  });
+}
+async function playFallback(it, host){
+  if(!/\.avi$/i.test(it.name)){
+    try{
+      const info = await movInfo(it);
+      if(items[view[pos]] !== it) return;
+      if(info.kind === "wc"){ const cfg = await wcConfig(info); if(cfg && items[view[pos]] === it) return startWC(it, host, info, cfg); }
+    }catch(e){}
+  }
+  if(items[view[pos]] === it) startAvi(it, host);
+}
+function frameIndex(it){ return it.avi ? Promise.resolve(it.avi) : (/\.avi$/i.test(it.name) ? aviIndex(it) : movIndex(it)); }
+const frameBitmap = (it, i) => { const [o,n] = it.avi.frames[i]; return createImageBitmap(it.file.slice(o, o+n, "image/jpeg")); };
+let player = null;
+function stopPlayer(){ if(player){ player.stopped = true; clearTimeout(player.t); player.cleanup?.(); player = null; } }
+async function startAvi(it, host){
+  stopPlayer();
+  const wrap = document.createElement("div"); wrap.className = "media aviwrap";
+  wrap.innerHTML = `<canvas></canvas><div class="vbar"><button class="pp">⏸</button><input type="range" min="0" value="0"><span class="fc">กำลังโหลดวิดีโอ…</span></div>`;
+  host.appendChild(wrap);
+  const cv = wrap.querySelector("canvas"), ctx = cv.getContext("2d"), rng = wrap.querySelector("input"), fc = wrap.querySelector(".fc"), pp = wrap.querySelector(".pp");
+  let idx;
+  try{ idx = await frameIndex(it); }catch(e){
+    if(items[view[pos]] !== it) return;
+    const hevc = /hvc1|hev1/i.test(it.codec || "");
+    const avc = /avc/i.test(it.codec || "");
+    wrap.innerHTML = `<div class="vmsg">เบราว์เซอร์เล่นวิดีโอนี้ไม่ได้${it.codec ? ` (รหัส ${esc(it.codec)}${hevc ? " = H.265/HEVC" : ""})` : ""}<br><small>${avc ? "ใช้ Chrome หรือ Edge รุ่นล่าสุด (เปิดไฟล์แอปโดยตรง ไม่ใช่ในหน้าต่างพรีวิว) — หรือ" : ""}${hevc ? "ติดตั้ง HEVC Video Extensions จาก Microsoft Store แล้วเปิดแอปใน Edge จะเล่นได้ — หรือ" : ""}เปิดด้วยโปรแกรมเล่นวิดีโอในเครื่องเพื่อดู แล้วกลับมาเลือกชนิดที่นี่ได้</small></div>`;
+    return;
+  }
+  if(items[view[pos]] !== it) return;
+  const pl = player = {playing:true, i:0, stopped:false, t:0};
+  rng.max = idx.frames.length - 1;
+  const draw = async i => {
+    const bmp = await frameBitmap(it, i); if(pl.stopped) return;
+    if(cv.width !== bmp.width){ cv.width = bmp.width; cv.height = bmp.height; }
+    ctx.drawImage(bmp, 0, 0); bmp.close?.();
+    rng.value = i; fc.textContent = `${i+1}/${idx.frames.length} · ${idx.fps.toFixed(0)} fps`;
+  };
+  const tick = async () => {
+    if(pl.stopped || !pl.playing) return;
+    const t0 = performance.now();
+    try{ await draw(pl.i); }catch(e){}
+    pl.i = (pl.i + 1) % idx.frames.length;
+    pl.t = setTimeout(tick, Math.max(0, 1000/idx.fps - (performance.now()-t0)));
+  };
+  pl.toggle = () => { pl.playing = !pl.playing; pp.textContent = pl.playing ? "⏸" : "▶"; if(pl.playing) tick(); };
+  pp.onclick = pl.toggle;
+  rng.oninput = () => { pl.playing = false; pp.textContent = "▶"; clearTimeout(pl.t); pl.i = +rng.value; draw(pl.i); };
+  tick();
+}
+async function aviThumb(it){
+  await frameIndex(it);
+  const bmp = await frameBitmap(it, Math.min(it.avi.frames.length-1, 5));
+  const c = document.createElement("canvas"); const w = 192; c.width = w; c.height = Math.round(bmp.height * w / bmp.width);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.();
+  return c.toDataURL("image/jpeg", 0.7);
+}
+
+/* ---------- Loading ---------- */
+$("btnOpen").onclick = () => $("dirInput").click();
+$("dirInput").onchange = async e => {
+  const files = [...e.target.files].filter(f => IMG_EXT.test(f.name) || VID_EXT.test(f.name));
+  if(!files.length){ toast("ไม่พบไฟล์ภาพหรือวิดีโอในโฟลเดอร์นี้"); return; }
+  await loadFiles(files.map(f => ({file:f, rel:f.webkitRelativePath || f.name})));
+};
+
+const TRIAL_LIMIT = 200; // Trial version: max files per session
+async function loadFiles(list){
+  if(list.length > TRIAL_LIMIT){
+    list = list.slice().sort((a,b)=>a.rel.localeCompare(b.rel,undefined,{numeric:true})).slice(0, TRIAL_LIMIT);
+    setTimeout(()=>toast(`รุ่นทดลองเปิดได้สูงสุด ${TRIAL_LIMIT} ไฟล์ต่อครั้ง (โหลด ${TRIAL_LIMIT} ไฟล์แรก) — ติดต่อผู้พัฒนาเพื่อใช้รุ่นเต็ม`), 1500);
+  }
+  fullCache.forEach(u => u.startsWith("blob:") && URL.revokeObjectURL(u)); fullCache.clear(); thumbCache.clear();
+  $("empty").innerHTML = `<h2>กำลังอ่านวันเวลาจากภาพ…</h2><p id="ldp">0 / ${list.length}</p>`;
+  items = [];
+  let done = 0;
+  const batch = 24;
+  for(let i=0;i<list.length;i+=batch){
+    await Promise.all(list.slice(i,i+batch).map(async ({file, rel}) => {
+      const parts = rel.split("/");
+      const dirs = parts.slice(0, -1);
+      const CAM_RE = /^(SP|CM|CR)[ _\-]?\d+$/i;
+      const SKIP_RE = /^(DCIM|\d{3}[A-Z_]{3,5}|\d{3}MEDIA|IMAGES?|VIDEOS?)$/i;
+      const folder = dirs.slice().reverse().find(d => CAM_RE.test(d))
+        || (dirs.length > 1 ? dirs.slice(1).find(d => !SKIP_RE.test(d)) : null)
+        || dirs[dirs.length-1] || "";
+      const isVid = VID_EXT.test(file.name);
+      let ts = isVid ? (/\.avi$/i.test(file.name) ? await readAviDate(file) : null) : await readExifDate(file);
+      const fromExif = ts != null || (isVid && !/\.avi$/i.test(file.name));
+      if(ts == null) ts = file.lastModified;
+      items.push({file, rel, folder, name:file.name, isVid, ts, fromExif, key: rel + "|" + file.size});
+    }));
+    done = Math.min(list.length, i+batch);
+    const p = document.getElementById("ldp"); if(p) p.textContent = `${done} / ${list.length}`;
+  }
+  // default camera id from folder name
+  for(const it of items){ if(!(it.folder in state.cams)) state.cams[it.folder] = guessCam(it.folder); }
+  items.sort((a,b) => camOf(a).localeCompare(camOf(b), undefined, {numeric:true}) || a.ts - b.ts || a.name.localeCompare(b.name));
+  computeEvents();
+  const cams = [...new Set(items.map(camOf))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  $("camFilter").innerHTML = `<option value="">ทุกกล้อง (${cams.length})</option>` + cams.map(c=>`<option>${esc(c)}</option>`).join("");
+  $("empty").style.display = "none";
+  $("btnExport").disabled = false;
+  $("btnCopy").disabled = !window.showDirectoryPicker;
+  const noExif = items.filter(i=>!i.fromExif).length;
+  if(noExif) toast(`${noExif} ไฟล์ไม่มี EXIF ใช้เวลาแก้ไขไฟล์แทน`);
+  applyFilter(true);
+  saveState();
+}
+function guessCam(folder){
+  const m = folder.match(/(SP|CM|CR)[ _\-]?0*(\d+)/i);
+  if(m) return m[1].toUpperCase() + (m[1].toUpperCase()==="SP" ? m[2].padStart(2,"0") : "_" + m[2].padStart(2,"0"));
+  return folder || "CAM";
+}
+const camOf = it => state.cams[it.folder] ?? it.folder;
+const lab = it => state.labels[it.key];
+
+function computeEvents(){
+  const gap = (+$("gap").value || 60) * 1000;
+  let ev = 0, prevCam = null, prevTs = -Infinity;
+  for(const it of items){
+    const c = camOf(it);
+    if(c !== prevCam || it.ts - prevTs > gap) ev++;
+    it.event = ev; prevCam = c; prevTs = it.ts;
+  }
+  // per-camera event index
+  const perCam = {}; const map = {};
+  for(const it of items){
+    const c = camOf(it);
+    if(!(it.event in map)){ perCam[c] = (perCam[c]||0)+1; map[it.event] = perCam[c]; }
+    it.camEvent = map[it.event];
+  }
+}
+
+function applyFilter(reset){
+  const f = $("filter").value, cf = $("camFilter").value;
+  const curKey = items[view[pos]]?.key;
+  view = [];
+  items.forEach((it,i) => {
+    if(cf && camOf(it) !== cf) return;
+    const l = lab(it);
+    if(f==="todo" && l?.species) return;
+    if(f==="done" && !l?.species) return;
+    if(f.startsWith("ai-")){ const c = aiClass(it); if(f==="ai-animal" && c!=="animal") return; if(f==="ai-empty" && c!=="none") return; if(f==="ai-none" && c!==null) return; }
+    view.push(i);
+  });
+  if(reset){ pos = Math.max(0, view.findIndex(i => !lab(items[i])?.species)); }
+  else { const p = view.findIndex(i => items[i].key === curKey); pos = p >= 0 ? p : Math.min(pos, view.length-1); }
+  render();
+}
+$("filter").onchange = () => applyFilter(false);
+$("camFilter").onchange = () => applyFilter(true);
+$("gap").onchange = () => { computeEvents(); state.settings.gap = $("gap").value; saveState(); render(); };
+
+/* ---------- Rendering ---------- */
+/* blob: URLs are blocked in some preview frames — detect once, fall back to data: URLs */
+let blobOk = null;
+const blobTest = new Promise(res => {
+  try{
+    const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="), c => c.charCodeAt(0));
+    const u = URL.createObjectURL(new Blob([png], {type:"image/png"}));
+    const im = new Image();
+    im.onload = () => { blobOk = true; res(); };
+    im.onerror = () => { blobOk = false; res(); };
+    setTimeout(() => { if(blobOk === null){ blobOk = false; res(); } }, 1500);
+    im.src = u;
+  }catch(e){ blobOk = false; res(); }
+});
+const fullCache = new Map();   // key -> url (blob or data)
+const thumbCache = new Map();  // key -> small data url
+function readDataURL(file){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); }); }
+function trim(map, max){ while(map.size > max){ const [k,u] = map.entries().next().value; if(typeof u === "string" && u.startsWith("blob:")) URL.revokeObjectURL(u); map.delete(k); } }
+async function fullSrc(it){
+  if(fullCache.has(it.key)) return fullCache.get(it.key);
+  await blobTest;
+  const u = blobOk ? URL.createObjectURL(it.file) : await readDataURL(it.file);
+  fullCache.set(it.key, u); trim(fullCache, blobOk ? 300 : 12);
+  return u;
+}
+async function thumbSrc(it){
+  if(thumbCache.has(it.key)) return thumbCache.get(it.key);
+  let u;
+  if(it.isVid){
+    try{ u = await aviThumb(it); }catch(e){
+      try{ const info = await movInfo(it); const cfg = info.kind === "wc" && await wcConfig(info); if(!cfg) return null; u = await wcThumb(it, info, cfg); }catch(e2){ return null; }
+    }
+    thumbCache.set(it.key, u); return u;
+  }
+  try{
+    const bmp = await createImageBitmap(it.file, {resizeWidth: 192, resizeQuality: "low"});
+    const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+    c.getContext("2d").drawImage(bmp, 0, 0); bmp.close?.();
+    u = c.toDataURL("image/jpeg", 0.7);
+  }catch(e){ u = await fullSrc(it); }
+  thumbCache.set(it.key, u); trim(thumbCache, 600);
+  return u;
+}
+function fmt(ts){ const d=new Date(ts); const p=n=>String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function spName(code){ const s = state.species.find(x=>x.code===code); return s ? (s.th ? `${s.code} · ${s.th}` : s.code) : code; }
+
+function render(){
+  renderSpecies();
+  const v = $("viewer");
+  v.querySelectorAll(".media,.info,.tag,.nav,.aisug,.ov").forEach(n=>n.remove());
+  const it = items[view[pos]];
+  if(!it){
+    if(items.length){ $("empty").style.display=""; $("empty").innerHTML = "<h2>ไม่มีภาพในตัวกรองนี้</h2>"; }
+    $("strip").innerHTML = ""; renderDetails(null); renderStats(); return;
+  }
+  $("empty").style.display="none";
+  stopPlayer();
+  if(it.isVid && (/\.avi$/i.test(it.name) || it.avi)){
+    playFallback(it, v);
+  } else {
+    const m = document.createElement(it.isVid ? "video" : "img");
+    m.className = "media";
+    let triedData = false;
+    fullSrc(it).then(u => { if(items[view[pos]] === it) m.src = u; });
+    m.onerror = async () => {
+      if(!m.getAttribute("src") || items[view[pos]] !== it) return;
+      if(m.src.startsWith("blob:") && !triedData && it.file.size < 300e6){ triedData = true; m.src = await readDataURL(it.file); return; }
+      if(it.isVid){ m.remove(); playFallback(it, v); }
+      else toast("เปิดไฟล์นี้ไม่ได้: " + it.name);
+    };
+    if(it.isVid){ m.controls = true; m.autoplay = true; m.muted = true; m.loop = true; m.playsInline = true; }
+    m.style.transform = `scale(${zoom})`;
+    v.appendChild(m);
+  }
+  const l = lab(it);
+  v.insertAdjacentHTML("beforeend",
+    `<div class="info">${pos+1}/${view.length} · <b>${esc(camOf(it))}</b> · ${fmt(it.ts)}${it.fromExif||it.isVid?"":" ⚠️"} · Event ${it.camEvent}<br><span style="opacity:.75">${esc(it.rel)}</span></div>
+     <div class="tag ${l?.species?"":"none"}">${l?.species ? esc(spName(l.species)) + (l.count>1?` ×${l.count}`:"") : "ยังไม่คัดแยก"}</div>
+     <button class="nav l" onclick="go(-1)">‹</button><button class="nav r" onclick="go(1)">›</button>`);
+  const sug = aiSuggest(it);
+  if(sug) v.insertAdjacentHTML("beforeend", `<div class="aisug">🤖 ${esc(sug.text)}${sug.code && !l?.species ? ` — <kbd>Enter</kbd> ยอมรับ` : ""}</div>`);
+  const im = v.querySelector("img.media");
+  if(im){ const draw = () => drawBoxes(it, im, v); if(im.complete && im.naturalWidth) draw(); else im.addEventListener("load", draw, {once:true}); }
+  // preload next
+  const nx = items[view[pos+1]]; if(nx && !nx.isVid) fullSrc(nx);
+  if(nx && nx.isVid) frameIndex(nx).catch(()=>{});
+  renderStrip(); renderDetails(it); renderStats();
+}
+function renderStrip(){
+  const s = $("strip"); const from = Math.max(0,pos-12), to = Math.min(view.length,pos+30);
+  let h = "";
+  for(let p=from;p<to;p++){
+    const it = items[view[p]]; const l = lab(it);
+    h += `<div class="th ${p===pos?"cur":""}" data-p="${p}">${it.isVid?`<div class="vic">🎬</div>`:""}<img data-k="${view[p]}"><i class="ev">${esc(camOf(it))} E${it.camEvent}</i>${l?.species ? `<span>${esc(l.species)}</span>` : (aiSuggest(it)?.code ? `<span class="ai">🤖 ${esc(aiSuggest(it).code)}</span>` : `<span class="n">—</span>`)}</div>`;
+  }
+  s.innerHTML = h;
+  s.querySelectorAll(".th").forEach(t => t.onclick = () => { pos = +t.dataset.p; render(); });
+  s.querySelectorAll("img[data-k]").forEach(im => { thumbSrc(items[+im.dataset.k]).then(u => { if(u) im.src = u; else im.remove(); }); });
+  const cu = s.querySelector(".cur"); if(cu) s.scrollLeft = cu.offsetLeft - s.clientWidth/2 + cu.offsetWidth/2;
+}
+function renderSpecies(){
+  const it = items[view[pos]]; const cur = it && lab(it)?.species;
+  const g = $("spGrid");
+  g.innerHTML = state.species.map((s,i) =>
+    `<button data-i="${i}" class="${cur===s.code?"on":""}" title="คลิกขวาเพื่อแก้ไขรายการ"><kbd>${s.key||""}</kbd><span>${esc(s.code)}${s.th?`<small>${esc(s.th)}</small>`:""}</span></button>`).join("");
+  g.querySelectorAll("button").forEach(b => {
+    b.onclick = () => setSpecies(state.species[+b.dataset.i].code);
+    b.oncontextmenu = ev => { ev.preventDefault(); openSpEditor(); };
+  });
+}
+function renderDetails(it){
+  const l = (it && lab(it)) || {};
+  $("camId").value = it ? camOf(it) : "";
+  $("count").value = l.count ?? "";
+  $("remarks").value = l.remarks ?? "";
+  $("age").innerHTML = AGES.map(a=>`<button class="${l.age===a?"on":""}">${a}</button>`).join("");
+  $("sex").innerHTML = SEXES.map(a=>`<button class="${l.sex===a?"on":""}">${a}</button>`).join("");
+  $("age").querySelectorAll("button").forEach(b => b.onclick = () => setField("age", l.age===b.textContent ? null : b.textContent));
+  $("sex").querySelectorAll("button").forEach(b => b.onclick = () => setField("sex", l.sex===b.textContent ? null : b.textContent));
+}
+function renderStats(){
+  const total = items.length;
+  const done = items.filter(i => lab(i)?.species).length;
+  $("progTxt").textContent = `${done} / ${total}`;
+  $("progBar").style.width = total ? (done/total*100)+"%" : 0;
+  const c = {}; const ev = {};
+  for(const it of items){ const s = lab(it)?.species; if(!s) continue; c[s]=(c[s]||0)+1; (ev[s] ||= new Set()).add(camOf(it)+"#"+it.camEvent); }
+  const rows = Object.keys(c).sort((a,b)=>c[b]-c[a]);
+  $("stats").innerHTML = rows.length ? `<tr><td><b>ชนิด</b></td><td><b>ภาพ</b></td><td><b>Event</b></td></tr>` + rows.map(s=>`<tr><td>${esc(s)}</td><td>${c[s]}</td><td>${ev[s].size}</td></tr>`).join("") : `<tr><td class="hint">ยังไม่มีข้อมูล</td></tr>`;
+}
+
+/* ---------- Editing ---------- */
+function ensure(it){ return state.labels[it.key] ||= {}; }
+function setSpecies(code){
+  const it = items[view[pos]]; if(!it) return;
+  const l = ensure(it);
+  l.species = code;
+  if(NON_ANIMAL.has(code)){ delete l.count; delete l.age; delete l.sex; }
+  else if(l.count == null) l.count = 1;
+  saveState();
+  if($("autoNext").checked) go(1, true); else render();
+}
+function setField(f, val){
+  const it = items[view[pos]]; if(!it) return;
+  const l = ensure(it);
+  if(val === null || val === "") delete l[f]; else l[f] = val;
+  saveState(); render();
+}
+$("count").onchange = e => setField("count", e.target.value === "" ? null : Math.max(0, +e.target.value));
+$("remarks").onchange = e => setField("remarks", e.target.value.trim());
+$("camId").onchange = e => { const it = items[view[pos]]; if(!it) return; state.cams[it.folder] = e.target.value.trim(); computeEvents(); saveState(); render(); toast(`ตั้งรหัสกล้องโฟลเดอร์ ${it.folder} = ${e.target.value.trim()}`); };
+$("btnCamAll").onclick = () => $("camId").onchange({target:$("camId")});
+$("btnClear").onclick = clearCur;
+function clearCur(){ const it = items[view[pos]]; if(!it) return; delete state.labels[it.key]; saveState(); render(); }
+$("btnEvent").onclick = applyEvent;
+function applyEvent(){
+  const it = items[view[pos]]; const l = it && lab(it);
+  if(!l?.species){ toast("เลือกชนิดของภาพนี้ก่อน"); return; }
+  let n = 0;
+  for(const o of items){ if(o.event === it.event && o !== it){ const ol = ensure(o); ol.species = l.species; for(const f of ["count","age","sex"]){ if(l[f]!=null) ol[f]=l[f]; else delete ol[f]; } n++; } }
+  saveState(); toast(`ใช้ ${l.species} กับอีก ${n} ภาพใน Event ${it.camEvent}`);
+  // jump to first image after this event
+  let p = pos; while(p < view.length-1 && items[view[p]].event === it.event) p++;
+  pos = p; render();
+}
+function go(d, fromLabel){
+  if(!view.length) return;
+  let p = pos + d;
+  if($("skipDone").checked && d > 0){ while(p < view.length && lab(items[view[p]])?.species) p++; }
+  if(p >= view.length){ if(fromLabel) toast("ถึงภาพสุดท้ายแล้ว"); p = view.length-1; }
+  pos = Math.max(0, p); zoom = 1;
+  if($("filter").value === "todo" && fromLabel){ applyFilter(false); return; }
+  render();
+}
+window.go = go;
+$("btnAddSp").onclick = () => {
+  const v = $("newSp").value.trim(); if(!v) return;
+  if(state.species.some(s=>s.code===v)){ toast("มีชนิดนี้แล้ว"); return; }
+  const used = new Set(state.species.map(s=>s.key));
+  state.species.push({code:v, th:"", key: FREE_KEYS.find(k=>!used.has(k)) || ""});
+  $("newSp").value = ""; saveState(); render();
+};
+$("newSp").onkeydown = e => { if(e.key==="Enter") $("btnAddSp").click(); };
+["autoNext","skipDone","exportEmpty"].forEach(id => { const el=$(id); if(state.settings[id]!=null) el.checked = state.settings[id]; el.onchange = () => { state.settings[id]=el.checked; saveState(); }; });
+if(state.settings.gap) $("gap").value = state.settings.gap;
+
+document.addEventListener("keydown", e => {
+  if(e.target.matches("input,select,textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if(k==="arrowright"){ go(1); e.preventDefault(); return; }
+  if(k==="arrowleft"){ go(-1); e.preventDefault(); return; }
+  if(k==="g"){ applyEvent(); return; }
+  if(k==="enter"){ const it = items[view[pos]]; const sg = it && aiSuggest(it); if(sg?.code){ e.preventDefault(); const n = sg.count; setSpecies(sg.code); if(n > 1){ ensure(it).count = n; saveState(); } } return; }
+  if(k===" "){ e.preventDefault(); if(player) player.toggle(); else { const vd = document.querySelector("#viewer video"); if(vd) vd.paused ? vd.play() : vd.pause(); } return; }
+  if(k==="z"){ zoom = zoom===1 ? 2 : 1; const m=document.querySelector("#viewer .media"); if(m) m.style.transform=`scale(${zoom})`; return; }
+  if(k==="backspace"||k==="delete"){ clearCur(); e.preventDefault(); return; }
+  if(k==="+"||k==="="){ const it=items[view[pos]]; if(it) setField("count", (lab(it)?.count||0)+1); return; }
+  if(k==="-"){ const it=items[view[pos]]; if(it) setField("count", Math.max(1,(lab(it)?.count||1)-1)); return; }
+  const s = state.species.find(x => x.key && x.key === k);
+  if(s){ setSpecies(s.code); e.preventDefault(); }
+});
+
+/* ---------- AI: shared helpers ---------- */
+state.ai ||= {};
+const AI_URL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? "" : "http://127.0.0.1:8765";
+const relFor = it => it.rel.split("/").slice(1).join("/");
+const mdThr = () => +$("mdThr").value || 0.2;
+const MD_NAMES = ["สัตว์", "คน", "ยานพาหนะ"];
+function aiClass(it){            // null = not checked, "none" | "animal" | "person" | "vehicle"
+  const a = state.ai[it.key]; if(!a) return null;
+  if(a.sn && !a.md){ const sp = (a.sn.species||"").toLowerCase(); if(sp === "blank") return "none"; if(sp === "human") return "person"; if(sp === "vehicle") return "vehicle"; return a.sn.dets?.length ? "animal" : "none"; }
+  if(!a.md) return null;
+  const d = a.md.dets.filter(x => x.conf >= mdThr());
+  if(d.some(x => x.c === 0)) return "animal";
+  if(d.some(x => x.c === 1)) return "person";
+  if(d.some(x => x.c === 2)) return "vehicle";
+  return "none";
+}
+const SN_MAP = {"sambar":"SBR","sambar deer":"SBR","gaur":"GAR","banteng":"BTG","eld's deer":"ELD","asian elephant":"EPT","elephant":"EPT",
+  "wild boar":"PIG","eurasian wild pig":"PIG","wild pig":"PIG","northern red muntjac":"MTJ","red muntjac":"MTJ","southern red muntjac":"MTJ","muntjac":"MTJ","muntjac species":"MTJ",
+  "golden jackal":"Golden jackal","northern pig-tailed macaque":"Northern Pig-tailed Macaque","rhesus macaque":"Rhesus Macaque","rhesus monkey":"Rhesus Macaque",
+  "mainland serow":"Serows","chinese serow":"Serows","serow":"Serows","malayan porcupine":"Malayan Porcupine","tiger":"Tiger","dhole":"Asian Wild Dog",
+  "crab-eating mongoose":"Crab-eating Mongoose","hog badger":"Hog Badger","greater hog badger":"Hog Badger","red junglefowl":"Red Junglefowl",
+  "kalij pheasant":"Kalij Pheasant","asiatic black bear":"Asiatic Black Bear","leopard cat":"Leopard Cat","blank":"EMPTY","human":"HUMAN","vehicle":"HUMAN"};
+function snCode(name){
+  const n = (name||"").toLowerCase().trim(); if(!n) return null;
+  const has = c => state.species.some(s => s.code === c);
+  let c = SN_MAP[n];
+  if(!c){
+    if(n.includes("muntjac")) c = "MTJ"; else if(n.includes("rat") || n.includes("rodent") || n.includes("murid")) c = "หนู";
+    else if(n.includes("squirrel")) c = "กระรอก"; else if(n === "aves" || n.includes("bird")) c = "Bird";
+  }
+  if(c && has(c)) return c;
+  const m = state.species.find(s => s.code.toLowerCase() === n || (s.th||"").toLowerCase().includes(n));
+  if(m) return m.code;
+  return name.replace(/\b\w/g, ch => ch.toUpperCase());
+}
+function aiSuggest(it){
+  const a = state.ai[it.key]; if(!a) return null;
+  if(a.sn && a.sn.species){
+    const code = snCode(a.sn.species);
+    const count = Math.max(1, (a.sn.dets||[]).filter(d => d.label === "animal" && d.conf >= mdThr()).length);
+    const pct = a.sn.score != null ? ` ${Math.round(a.sn.score*100)}%` : "";
+    return {code, count, score: a.sn.score ?? 0, text: `${a.sn.species}${a.sn.latin && a.sn.latin !== a.sn.species ? ` (${a.sn.latin})` : ""}${pct} → ${code}${count > 1 ? ` ×${count}` : ""}`};
+  }
+  const c = aiClass(it); if(!c) return null;
+  const best = Math.max(0, ...a.md.dets.filter(x => x.conf >= mdThr()).map(x => x.conf));
+  if(c === "none") return {code: "EMPTY", count: 1, score: 1, text: "ไม่พบสัตว์ (MegaDetector)"};
+  if(c === "person" || c === "vehicle") return {code: "HUMAN", count: 1, score: best, text: `พบ${c === "person" ? "คน" : "ยานพาหนะ"} ${Math.round(best*100)}%`};
+  const n = a.md.dets.filter(x => x.c === 0 && x.conf >= mdThr()).length;
+  return {code: null, count: n, score: best, text: `พบสัตว์ ${n} ตัว (${Math.round(best*100)}%) — รอขั้นที่ 2 ระบุชนิด`};
+}
+function drawBoxes(it, im, host){
+  host.querySelector(".ov")?.remove();
+  const a = state.ai[it.key]; if(!a) return;
+  let boxes = [];
+  if(a.sn?.dets?.length) boxes = a.sn.dets.filter(d => d.conf >= mdThr() && d.bbox?.length === 4).map(d => ({b: d.bbox, p: d.label !== "animal", t: `${d.species || d.label} ${Math.round(d.conf*100)}%`}));
+  else if(a.md) boxes = a.md.dets.filter(d => d.conf >= mdThr()).map(d => ({b: d.b, p: d.c !== 0, t: `${MD_NAMES[d.c]} ${Math.round(d.conf*100)}%`}));
+  if(!boxes.length) return;
+  const r = im.getBoundingClientRect(), hr = host.getBoundingClientRect();
+  const ov = document.createElement("div"); ov.className = "ov";
+  Object.assign(ov.style, {left: (r.left-hr.left)+"px", top: (r.top-hr.top)+"px", width: r.width+"px", height: r.height+"px"});
+  ov.innerHTML = boxes.map(x => `<div class="bx ${x.p?"p":""}" style="left:${x.b[0]*100}%;top:${x.b[1]*100}%;width:${x.b[2]*100}%;height:${x.b[3]*100}%"><span>${esc(x.t)}</span></div>`).join("");
+  host.appendChild(ov);
+}
+
+/* ---------- AI step 1: MegaDetector in the browser (onnxruntime-web) ---------- */
+const ORT_VER = "1.20.1";
+let mdSession = null, mdBusy = false, mdStopFlag = false, mdBackend = "";
+async function loadOrt(){
+  if(window.ort) return window.ort;
+  await new Promise((res, rej) => {
+    const sc = document.createElement("script");
+    sc.src = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/ort.all.min.js`; sc.crossOrigin = "anonymous";
+    sc.onload = res; sc.onerror = () => rej(new Error("โหลดไลบรารี onnxruntime-web ไม่ได้ (ต้องต่ออินเทอร์เน็ตครั้งแรก)"));
+    document.head.appendChild(sc);
+  });
+  window.ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/`;
+  window.ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 4) : 1;
+  return window.ort;
+}
+async function createMd(buf){
+  const ort = await loadOrt();
+  const tries = [];
+  if(navigator.gpu) tries.push("webgpu");
+  tries.push("wasm");
+  let lastErr;
+  for(const ep of tries){
+    try{
+      $("mdState").textContent = `กำลังเตรียมโมเดล (${ep})…`;
+      mdSession = await ort.InferenceSession.create(buf, {executionProviders: [ep], graphOptimizationLevel: "all"});
+      mdBackend = ep === "webgpu" ? "WebGPU (การ์ดจอ)" : `CPU ${ort.env.wasm.numThreads} เธรด`;
+      $("mdState").textContent = `✅ พร้อม · ${mdBackend}`; $("mdRun").disabled = false;
+      return;
+    }catch(e){ lastErr = e; console.warn("EP failed", ep, e); }
+  }
+  throw lastErr;
+}
+async function fetchWithProgress(url, label){
+  const r = await fetch(url); if(!r.ok) throw new Error("HTTP " + r.status);
+  const total = +r.headers.get("Content-Length") || 0; const reader = r.body.getReader(); const parts = []; let got = 0;
+  for(;;){ const {done, value} = await reader.read(); if(done) break; parts.push(value); got += value.length; if(total) $("mdState").textContent = `${label} ${Math.round(got/total*100)}%`; }
+  const out = new Uint8Array(got); let o = 0; for(const p of parts){ out.set(p, o); o += p.length; }
+  return out;
+}
+$("mdLoad").onclick = async () => {
+  try{
+    let st = null; try{ st = await (await fetch(AI_URL + "/api/status", {signal: AbortSignal.timeout(1500)})).json(); }catch(_){}
+    if(st?.md_model){ await createMd(await fetchWithProgress(AI_URL + "/model/" + st.md_model, "กำลังโหลดโมเดล")); }
+    else $("mdFile").click();
+  }catch(e){ console.error(e); $("mdState").textContent = "❌ " + (e.message || e); }
+};
+$("mdFile").onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{ $("mdState").textContent = "กำลังอ่านไฟล์…"; await createMd(new Uint8Array(await f.arrayBuffer())); }
+  catch(err){ console.error(err); $("mdState").textContent = "❌ " + (err.message || err); }
+};
+async function mdPrep(file){
+  const bmp = await createImageBitmap(file);
+  const iw = bmp.width, ih = bmp.height, s = 1280 / Math.max(iw, ih);
+  const nw = Math.round(iw*s), nh = Math.round(ih*s), W = Math.ceil(nw/64)*64, H = Math.ceil(nh/64)*64;
+  const cv = new OffscreenCanvas(W, H), ctx = cv.getContext("2d", {willReadFrequently: true});
+  ctx.fillStyle = "rgb(114,114,114)"; ctx.fillRect(0, 0, W, H); ctx.drawImage(bmp, 0, 0, nw, nh); bmp.close?.();
+  const px = ctx.getImageData(0, 0, W, H).data, n = W*H, t = new Float32Array(3*n);
+  for(let i = 0, j = 0; i < n; i++, j += 4){ t[i] = px[j]/255; t[n+i] = px[j+1]/255; t[2*n+i] = px[j+2]/255; }
+  return {t, W, H, s, iw, ih};
+}
+function mdDecode(out, p, minConf = 0.1){
+  const d = out.data, N = out.dims[1], st = out.dims[2], c = [];
+  for(let i = 0; i < N; i++){
+    const o = i*st, obj = d[o+4]; if(obj < minConf) continue;
+    let k = 0, best = 0; for(let q = 5; q < st; q++) if(d[o+q] > best){ best = d[o+q]; k = q-5; }
+    const conf = obj*best; if(conf < minConf) continue;
+    const cx = d[o]/p.s, cy = d[o+1]/p.s, w = d[o+2]/p.s, h = d[o+3]/p.s;
+    c.push({c: k, conf, x1: Math.max(0, cx-w/2), y1: Math.max(0, cy-h/2), x2: Math.min(p.iw, cx+w/2), y2: Math.min(p.ih, cy+h/2)});
+  }
+  c.sort((a, b) => b.conf - a.conf);
+  const keep = [];
+  const iou = (a, b) => { const w = Math.max(0, Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1)), h = Math.max(0, Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1)), i = w*h; return i / ((a.x2-a.x1)*(a.y2-a.y1) + (b.x2-b.x1)*(b.y2-b.y1) - i + 1e-9); };
+  for(const b of c){ if(keep.length >= 20) break; if(keep.every(k => k.c !== b.c || iou(k, b) < 0.45)) keep.push(b); }
+  return keep.map(b => ({c: b.c, conf: +b.conf.toFixed(3), b: [b.x1/p.iw, b.y1/p.ih, (b.x2-b.x1)/p.iw, (b.y2-b.y1)/p.ih].map(v => +v.toFixed(4))}));
+}
+async function mdDetect(it){
+  const p = await mdPrep(it.file);
+  const ort = window.ort;
+  const res = await mdSession.run({[mdSession.inputNames[0]]: new ort.Tensor("float32", p.t, [1, 3, p.H, p.W])});
+  const out = res[mdSession.outputNames[0]];
+  return mdDecode(out, p);
+}
+$("mdRun").onclick = async () => {
+  if(!mdSession || mdBusy) return;
+  const todo = view.map(i => items[i]).filter(it => !it.isVid && !state.ai[it.key]?.md);
+  const skipped = view.length - todo.length;
+  if(!todo.length){ toast("ทุกภาพในรายการตรวจแล้ว (วิดีโอข้ามในขั้นนี้)"); return; }
+  mdBusy = true; mdStopFlag = false; $("mdRun").disabled = true;
+  const t0 = performance.now(); let n = 0, animals = 0, empty = 0;
+  for(const it of todo){
+    if(mdStopFlag) break;
+    try{
+      const dets = await mdDetect(it);
+      (state.ai[it.key] ||= {}).md = {dets};
+      const c = aiClass(it); if(c === "animal") animals++; else if(c === "none") empty++;
+    }catch(e){ console.error(it.rel, e); }
+    n++;
+    const per = (performance.now()-t0)/n/1000, left = (todo.length-n)*per;
+    $("mdBar").style.width = (n/todo.length*100) + "%";
+    $("mdProg").textContent = `${n}/${todo.length} · ${per.toFixed(1)} วิ/ภาพ · เหลือ ~${left > 90 ? Math.round(left/60) + " นาที" : Math.round(left) + " วิ"} · พบสัตว์ ${animals} · ว่าง ${empty}`;
+    if(n % 10 === 0) saveState();
+    if(items[view[pos]] === it) render();
+    await new Promise(r => setTimeout(r, 0));
+  }
+  saveState(); mdBusy = false; $("mdRun").disabled = false;
+  $("mdProg").textContent += mdStopFlag ? " · หยุดแล้ว" : " · เสร็จ ✅";
+  render();
+};
+$("mdStop").onclick = () => { mdStopFlag = true; };
+$("mdApply").onclick = () => {
+  let n = 0;
+  for(const it of items){ if(lab(it)?.species) continue; if(aiClass(it) === "none"){ ensure(it).species = "EMPTY"; n++; } }
+  saveState(); applyFilter(false); toast(`ติดป้าย EMPTY ให้ ${n} ภาพ`);
+};
+$("mdThr").onchange = () => { state.settings.mdThr = $("mdThr").value; saveState(); render(); };
+if(state.settings.mdThr) $("mdThr").value = state.settings.mdThr;
+
+/* ---------- AI step 2: SpeciesNet via the local Python server ---------- */
+let snPoll = null, snNext = 0, snOnline = false;
+async function snApi(path, body){
+  const r = await fetch(AI_URL + path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {signal: AbortSignal.timeout(3000)});
+  return r.json();
+}
+function snSetState(cls, txt){ $("snDot").className = "dot " + cls; $("snState").textContent = txt; }
+async function snStatus(){
+  try{
+    const st = await snApi("/api/status");
+    snOnline = true;
+    const m = st.model;
+    if(m.state === "ready") snSetState("ok", "เชื่อมต่อแล้ว · SpeciesNet พร้อม");
+    else if(m.state === "loading") snSetState("warn", "กำลังโหลดโมเดล SpeciesNet…");
+    else snSetState("bad", "โมเดลมีปัญหา: " + (m.error || m.state));
+    $("snRun").disabled = m.state !== "ready" || st.job.state === "running";
+    if(st.md_model && !mdSession) $("mdState").textContent = "มีโมเดลบนเซิร์ฟเวอร์ — กด 'โหลดโมเดล'";
+    return st;
+  }catch(e){ snOnline = false; snSetState("bad", "ไม่พบโปรแกรม AI — เปิด start_ai.bat ก่อน"); $("snRun").disabled = true; return null; }
+}
+$("snRoot").value = state.settings.snRoot || "";
+$("snRoot").onchange = () => { state.settings.snRoot = $("snRoot").value.trim(); saveState(); };
+$("snCheck").onclick = async () => {
+  const root = $("snRoot").value.trim(); if(!root){ toast("ใส่ที่อยู่โฟลเดอร์ก่อน"); return; }
+  if(!items.length){ toast("เปิดโฟลเดอร์ภาพในแอปก่อน"); return; }
+  try{
+    const sample = items.filter((_, i) => i % Math.max(1, Math.floor(items.length/30)) === 0).map(relFor);
+    const r = await snApi("/api/check", {root, files: sample});
+    if(r.ok) toast(`✅ พบไฟล์ ${r.found}/${r.checked}${r.cached ? ` · มีผลเดิม ${r.cached} ไฟล์` : ""}`);
+    else toast("❌ " + (r.error || `ไม่พบไฟล์ เช่น ${r.missing?.[0] || ""} — ตรวจที่อยู่โฟลเดอร์`));
+  }catch(e){ toast("เชื่อมต่อโปรแกรม AI ไม่ได้"); }
+};
+$("snRun").onclick = async () => {
+  const root = $("snRoot").value.trim(); if(!root){ toast("ใส่ที่อยู่โฟลเดอร์ที่เปิดในแอป (เช่น E:\\CameraTrap\\Round 4)"); $("snRoot").focus(); return; }
+  state.settings.snRoot = root; saveState();
+  const onlyAnimal = $("snOnlyAnimal").checked, vids = $("snVideos").checked;
+  const list = view.map(i => items[i]).filter(it => {
+    if(it.isVid) return vids;
+    if(onlyAnimal) return aiClass(it) === "animal";
+    return true;
+  });
+  if(!list.length){ toast(onlyAnimal ? "ยังไม่มีภาพที่ขั้นที่ 1 พบสัตว์ — รันขั้นที่ 1 ก่อน หรือเอาเครื่องหมายออก" : "ไม่มีไฟล์ให้ส่ง"); return; }
+  const r = await snApi("/api/run", {root, files: list.map(relFor), country: "THA", videos: vids, every_s: 2});
+  if(!r.ok){ toast("❌ " + r.error); return; }
+  snNext = 0; $("snRun").disabled = true; $("snProg").textContent = `ส่ง ${list.length} ไฟล์แล้ว กำลังประมวลผล…`;
+  clearInterval(snPoll); snPoll = setInterval(snTick, 2000);
+};
+async function snTick(){
+  const st = await snStatus(); if(!st) return;
+  const byRel = new Map(items.map(it => [relFor(it), it]));
+  try{
+    const r = await snApi("/api/results?since=" + snNext); snNext = r.next;
+    let cur = false;
+    for(const s of r.results){ const it = byRel.get(s.rel); if(!it) continue; const {rel, ...rest} = s; (state.ai[it.key] ||= {}).sn = rest; if(items[view[pos]] === it) cur = true; }
+    if(r.results.length){ saveState(); render(); }
+  }catch(e){}
+  const j = st.job;
+  $("snBar").style.width = j.total ? (j.done/j.total*100) + "%" : (j.state === "done" ? "100%" : "0");
+  $("snProg").textContent = j.state === "running" ? `${j.done}/${j.total}${j.skipped ? ` (+${j.skipped} มีผลเดิม)` : ""} · ${(j.current||"").split("/").pop()}`
+    : j.state === "done" ? `เสร็จ ✅ ${j.done} ไฟล์${j.skipped ? ` (+${j.skipped} ใช้ผลเดิม)` : ""}` : j.state === "error" ? "❌ " + j.error : j.state === "stopped" ? "หยุดแล้ว" : "";
+  if(j.state !== "running"){ clearInterval(snPoll); snPoll = null; renderStats(); }
+}
+$("snStop").onclick = async () => { try{ await snApi("/api/stop", {}); }catch(e){} };
+$("snApply").onclick = () => {
+  const thr = +$("snThr").value || 0.8; let n = 0;
+  for(const it of items){
+    if(lab(it)?.species) continue;
+    const sg = aiSuggest(it); if(!sg?.code || !state.ai[it.key]?.sn || (sg.score ?? 0) < thr) continue;
+    const l = ensure(it); l.species = sg.code; if(!NON_ANIMAL.has(sg.code)) l.count = sg.count; n++;
+  }
+  saveState(); applyFilter(false); toast(`ยอมรับคำแนะนำ ${n} ภาพ (มั่นใจ ≥ ${Math.round(thr*100)}%)`);
+};
+snStatus(); setInterval(() => { if(!snPoll) snStatus(); }, 10000);
+
+/* ---------- Export ---------- */
+function exportRows(){
+  const incl = $("exportEmpty").checked;
+  const rows = [];
+  for(const it of items){
+    const l = lab(it); if(!l?.species) continue;
+    if(!incl && NON_ANIMAL.has(l.species)) continue;
+    const d = new Date(it.ts);
+    rows.push([camOf(it), l.species, d.getFullYear(), d.getMonth()+1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds(),
+      l.count ?? "", l.age ?? "", l.sex ?? "", it.camEvent, it.rel, l.remarks ?? ""]);
+  }
+  return rows;
+}
+$("btnExport").onclick = () => {
+  const head = ["CameraID","species","year","month","day","hour","minute","second","count","Age","Sex","Events","Path","Remarks"];
+  const rows = exportRows();
+  if(!rows.length){ toast("ยังไม่มีภาพที่คัดแยก"); return; }
+  const q = v => { v = String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v; };
+  const csv = "﻿" + [head, ...rows].map(r => r.map(q).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  const cf = $("camFilter").value;
+  a.download = `CameraTrap_sorted_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  toast(`ส่งออก ${rows.length} แถว`);
+};
+
+$("btnCopy").onclick = async () => {
+  if(!window.showDirectoryPicker){ toast("เบราว์เซอร์นี้ไม่รองรับ — ใช้ Chrome หรือ Edge"); return; }
+  const todo = items.filter(it => lab(it)?.species);
+  if(!todo.length){ toast("ยังไม่มีภาพที่คัดแยก"); return; }
+  let root;
+  try{ root = await window.showDirectoryPicker({mode:"readwrite"}); }catch(e){ return; }
+  const safe = s => String(s).replace(/[\\/:*?"<>|]/g, "_").trim() || "_";
+  const dirs = {}; let n = 0, skip = 0;
+  const p2 = x => String(x).padStart(2,"0");
+  for(const it of todo){
+    const sp = safe(lab(it).species);
+    try{
+      dirs[sp] ||= await root.getDirectoryHandle(sp, {create:true});
+      const d = new Date(it.ts);
+      const fname = safe(`${camOf(it)}_${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}_${it.name}`);
+      try{ await dirs[sp].getFileHandle(fname); skip++; continue; }catch(_){}
+      const fh = await dirs[sp].getFileHandle(fname, {create:true});
+      const w = await fh.createWritable(); await w.write(it.file); await w.close();
+      n++;
+      if(n % 20 === 0) toast(`คัดลอกแล้ว ${n} / ${todo.length}`);
+    }catch(err){ console.error(err); toast("คัดลอกไม่สำเร็จ: " + it.name); }
+  }
+  toast(`คัดลอก ${n} ไฟล์${skip?` (ข้าม ${skip} ไฟล์ที่มีอยู่แล้ว)`:""}`);
+};
+
+/* ---------- Species list editor ---------- */
+const SMALL_SET = [
+  ["Common Treeshrew","กระแตธรรมดา"],["Variable Squirrel","กระรอกหลากสี"],["Indochinese Ground Squirrel","กระเล็นขนปลายหูสั้น"],
+  ["Red Giant Flying Squirrel","พญากระรอกบินหูแดง"],["Rat","หนู (ไม่ทราบชนิด)"],["Siamese Hare","กระต่ายป่า"],
+  ["Lesser Oriental Chevrotain","กระจงเล็ก"],["Malayan Porcupine","เม่นใหญ่แผงคอยาว"],["Brush-tailed Porcupine","เม่นหางพวง"],
+  ["Common Palm Civet","อีเห็นข้างลาย"],["Small Indian Civet","ชะมดเช็ด"],["Large Indian Civet","ชะมดแผงหางปล้อง"],
+  ["Masked Palm Civet","อีเห็นเครือ"],["Yellow-throated Marten","หมาไม้"],["Crab-eating Mongoose","พังพอนกินปู"],
+  ["Small Asian Mongoose","พังพอนธรรมดา"],["Leopard Cat","แมวดาว"],["Hog Badger","หมูหริ่ง"],
+  ["Sunda Pangolin","ลิ่นชวา"],["Bamboo Rat","อ้น"],["Red Junglefowl","ไก่ป่า"],["Kalij Pheasant","ไก่ฟ้าหลังขาว"],
+  ["Bird","นก (อื่นๆ)"],["Lizard","กิ้งก่า/ตะกวด"],["Snake","งู"]
+];
+const RESERVED = new Set(["g","z","+","=","-"," "]);
+let spDraft = [];
+function openSpEditor(){ spDraft = state.species.map(x => ({...x, _orig: x.code})); drawSpRows(); $("spEditor").showModal(); }
+function drawSpRows(){
+  $("spRows").innerHTML = spDraft.map((x,i) => `<tr data-i="${i}">
+    <td><input data-f="key" maxlength="1" value="${esc(x.key||"")}"></td>
+    <td><input data-f="code" value="${esc(x.code)}"></td>
+    <td><input data-f="th" value="${esc(x.th||"")}"></td>
+    <td><button data-a="up" title="เลื่อนขึ้น">↑</button><button data-a="down" title="เลื่อนลง">↓</button><button data-a="del" title="ลบ">✕</button></td></tr>`).join("");
+  $("spRows").querySelectorAll("input").forEach(inp => inp.oninput = () => { const i = +inp.closest("tr").dataset.i; spDraft[i][inp.dataset.f] = inp.dataset.f === "key" ? inp.value.toLowerCase() : inp.value; validateSp(); });
+  $("spRows").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const i = +b.closest("tr").dataset.i, a = b.dataset.a;
+    if(a === "del") spDraft.splice(i, 1);
+    else { const j = a === "up" ? i-1 : i+1; if(j < 0 || j >= spDraft.length) return; [spDraft[i], spDraft[j]] = [spDraft[j], spDraft[i]]; }
+    drawSpRows();
+  });
+  validateSp();
+}
+function validateSp(){
+  const keys = {}, codes = {}; let err = "";
+  spDraft.forEach(x => { if(x.key) keys[x.key] = (keys[x.key]||0)+1; const c = x.code.trim(); if(c) codes[c] = (codes[c]||0)+1; });
+  $("spRows").querySelectorAll("tr").forEach(tr => {
+    const x = spDraft[+tr.dataset.i]; const ki = tr.querySelector('[data-f="key"]'), ci = tr.querySelector('[data-f="code"]');
+    const kBad = x.key && (keys[x.key] > 1 || RESERVED.has(x.key)); const cBad = !x.code.trim() || codes[x.code.trim()] > 1;
+    ki.classList.toggle("bad", !!kBad); ci.classList.toggle("bad", cBad);
+    if(kBad && !err) err = RESERVED.has(x.key) ? `คีย์ "${x.key}" ใช้กับคำสั่งอื่นอยู่แล้ว` : `คีย์ "${x.key}" ซ้ำกัน`;
+    if(cBad && !err) err = x.code.trim() ? `รหัส "${x.code}" ซ้ำกัน` : "มีแถวที่ยังไม่ได้ใส่รหัส";
+  });
+  $("spErr").textContent = err; $("spSave").disabled = !!err;
+  return !err;
+}
+function nextFreeKey(list){ const used = new Set(list.map(x => x.key)); return "0123456789qwertyuiopasdfhjklxcvbnm".split("").find(k => !used.has(k)) || ""; }
+$("btnEditSp").onclick = openSpEditor;
+$("spAddRow").onclick = () => { spDraft.push({code:"", th:"", key: nextFreeKey(spDraft)}); drawSpRows(); const ins = $("spRows").querySelectorAll('[data-f="code"]'); ins[ins.length-1].focus(); };
+$("spSmall").onclick = () => {
+  const have = new Set(spDraft.map(x => x.code.trim().toLowerCase())); let n = 0;
+  for(const [code, th] of SMALL_SET){ if(have.has(code.toLowerCase())) continue; spDraft.push({code, th, key: nextFreeKey(spDraft)}); n++; }
+  drawSpRows(); $("spErr").textContent = n ? `เพิ่ม ${n} ชนิด — ลบแถวที่ไม่ต้องการ แล้วกดบันทึก` : "มีครบแล้ว";
+};
+$("spReset").onclick = () => { spDraft = DEFAULT_SPECIES.map(x => ({...x})); drawSpRows(); $("spErr").textContent = "คืนค่าเริ่มต้นแล้ว (ยังไม่บันทึก)"; };
+$("spCancel").onclick = () => $("spEditor").close();
+$("spSave").onclick = () => {
+  if(!validateSp()) return;
+  // rename existing labels when a code was edited in place
+  const renames = {};
+  spDraft.forEach(x => { x.code = x.code.trim(); x.th = (x.th||"").trim(); });
+  state.species.forEach(old => { const nw = spDraft.find(x => x._orig === old.code); if(nw && nw.code !== old.code) renames[old.code] = nw.code; });
+  let moved = 0;
+  if(Object.keys(renames).length) for(const k in state.labels){ const l = state.labels[k]; if(renames[l.species]){ l.species = renames[l.species]; moved++; } }
+  state.species = spDraft.map(({_orig, ...x}) => x);
+  saveState(); $("spEditor").close(); render();
+  toast(moved ? `บันทึกแล้ว · เปลี่ยนชื่อในภาพที่ติดป้ายแล้ว ${moved} ภาพ` : "บันทึกรายการชนิดสัตว์แล้ว");
+};
+
+$("btnHelp").onclick = () => $("help").showModal();
+render();
+</script>
+</body>
+</html>
