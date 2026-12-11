@@ -95,6 +95,24 @@ dialog textarea{width:100%;height:260px;font:12px ui-monospace,monospace;backgro
 .ov .bx span{position:absolute;left:-2px;top:-18px;background:#ffd54a;color:#222;font-size:11px;padding:0 4px;white-space:nowrap;border-radius:3px}
 .ov .bx.p{border-color:#6ec6ff}.ov .bx.p span{background:#6ec6ff}
 #strip .th span.ai{background:rgba(30,90,60,.85);font-style:italic}
+#viewer .aebtn{position:absolute;right:10px;top:52px;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:12px;padding:4px 9px;border-radius:14px;user-select:none}
+#viewer .aebtn.on{background:rgba(245,158,11,.85);color:#111;border-color:#f59e0b}
+#stage{position:relative}
+#album{position:absolute;inset:0;z-index:20;background:#0d0f0e;display:flex;flex-direction:column}
+#album[hidden]{display:none}
+#album .abar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--line);font-size:13px}
+#album .abar b{font-size:15px}
+#album .abar .hint{color:var(--muted);font-size:12px}
+#album .agrid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--asz,190px),1fr));gap:8px;padding:10px;align-content:start}
+#album .at{position:relative;border:3px solid transparent;border-radius:8px;overflow:hidden;background:#222;cursor:pointer;aspect-ratio:4/3}
+#album .at img{width:100%;height:100%;object-fit:cover;display:block}
+#album .at.sel{border-color:#f59e0b}
+#album .at.sel::after{content:"✓";position:absolute;right:6px;top:4px;background:#f59e0b;color:#111;font-weight:700;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px}
+#album .at .cap{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);color:#fff;font-size:11px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#album .at .vic{position:absolute;left:6px;top:4px;font-size:15px}
+#album .at .cnt{position:absolute;left:6px;top:4px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;border-radius:4px;padding:0 5px}
+#album .at .vic + .cnt{left:30px}
+#album .empty{color:var(--muted);padding:40px;text-align:center;grid-column:1/-1}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
 .filter{display:flex;gap:6px}
@@ -116,6 +134,7 @@ dialog textarea{width:100%;height:260px;font:12px ui-monospace,monospace;backgro
       <option value="ai-none">🤖 AI ยังไม่ได้ตรวจ</option>
     </select>
     <select id="camFilter" title="กล้อง"><option value="">ทุกกล้อง</option></select>
+    <select id="spFilter" title="ดูภาพของชนิดที่คัดแยกแล้วเป็นอัลบั้ม เพื่อตรวจสอบความถูกต้อง"><option value="">🖼️ อัลบั้มชนิด…</option></select>
   </div>
   <div class="grow"></div>
   <div class="prog"><span id="progTxt">0 / 0</span><div class="bar"><i id="progBar"></i></div></div>
@@ -133,6 +152,20 @@ dialog textarea{width:100%;height:260px;font:12px ui-monospace,monospace;backgro
       </div>
     </div>
     <div id="strip"></div>
+    <div id="album" hidden>
+      <div class="abar">
+        <b id="aTitle"></b><span id="aInfo" class="hint"></span>
+        <div class="grow" style="flex:1"></div>
+        <button id="aAll">เลือกทั้งหมด</button>
+        <button id="aNone">ยกเลิกเลือก</button>
+        <select id="aMoveTo" title="ชนิดที่ถูกต้อง"></select>
+        <button id="aMove" class="primary">✏️ เปลี่ยนชนิดภาพที่เลือก</button>
+        <label class="hint" title="ขนาดภาพย่อ">🔍 <input type="range" id="aSize" min="120" max="360" step="10" value="190" style="width:80px;vertical-align:middle"></label>
+        <button id="aClose" title="ปิดอัลบั้ม (Esc)">✕ ปิด</button>
+        <div class="hint" style="flex-basis:100%">คลิก = เลือก/ยกเลิก · Shift+คลิก = เลือกเป็นช่วง · ดับเบิลคลิก = เปิดดูภาพใหญ่ · กดคีย์ลัดชนิด = เปลี่ยนชนิดภาพที่เลือกทันที · Esc = ปิด</div>
+      </div>
+      <div class="agrid" id="aGrid"></div>
+    </div>
   </section>
   <aside>
     <div>
@@ -177,6 +210,7 @@ dialog textarea{width:100%;height:260px;font:12px ui-monospace,monospace;backgro
     <div>
       <h3>ตั้งค่า</h3>
       <label class="chk"><input type="checkbox" id="autoNext" checked> ไปภาพถัดไปหลังเลือกชนิด</label>
+      <label class="chk"><input type="checkbox" id="autoExp" checked> ☀️ ปรับแสงอัตโนมัติ (เฉพาะการแสดงผล ไฟล์ต้นฉบับไม่เปลี่ยน)</label>
       <label class="chk"><input type="checkbox" id="skipDone"> ข้ามภาพที่คัดแยกแล้ว</label>
       <div class="row" style="margin-top:6px"><label>Event</label><span class="hint">ภาพห่างกันไม่เกิน</span><input id="gap" type="number" min="1" value="60" style="width:64px"><span class="hint">วินาที = เหตุการณ์เดียวกัน</span></div>
       <label class="chk" style="margin-top:6px"><input type="checkbox" id="exportEmpty"> ส่งออกภาพว่าง/คน ด้วย</label>
@@ -186,7 +220,7 @@ dialog textarea{width:100%;height:260px;font:12px ui-monospace,monospace;backgro
       <table class="stats" id="stats"></table>
     </div>
     <div class="hint">
-      <b>คีย์ลัด</b>: ← → เลื่อนภาพ · ตัวเลข/ตัวอักษร เลือกชนิด · G ใช้กับทั้งเหตุการณ์ · Space เล่น/หยุดวิดีโอ · Z ซูม · Backspace ล้าง · ความคืบหน้าบันทึกในเบราว์เซอร์อัตโนมัติ
+      <b>คีย์ลัด</b>: ← → เลื่อนภาพ · ตัวเลข/ตัวอักษร เลือกชนิด · G ใช้กับทั้งเหตุการณ์ · Space เล่น/หยุดวิดีโอ · Z ซูม · 🖼️ อัลบั้มชนิด = ตรวจภาพที่คัดแยกแล้วทีละชนิด · L ปรับแสงอัตโนมัติ เปิด/ปิด · Backspace ล้าง · ความคืบหน้าบันทึกในเบราว์เซอร์อัตโนมัติ
     </div>
       <div class="copyright">© 2026 Arnon Rokprai · Wildlife Camera Trap Sorter<br>พัฒนาโดย Arnon Rokprai สงวนลิขสิทธิ์<br>รุ่นทดลอง (Trial) จำกัด 200 ไฟล์ต่อครั้ง</div>
   </aside>
@@ -224,6 +258,7 @@ dialog textarea{width:100%;height:260px;font:12px ui-monospace,monospace;backgro
   <p class="hint">© 2026 Arnon Rokprai — พัฒนาโดย Arnon Rokprai สงวนลิขสิทธิ์</p>
   <div style="text-align:right"><button onclick="help.close()">ปิด</button></div>
 </dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="autoEx" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR id="aeR" type="table" tableValues="0 1"/><feFuncG id="aeG" type="table" tableValues="0 1"/><feFuncB id="aeB" type="table" tableValues="0 1"/></feComponentTransfer></filter></svg>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -258,14 +293,16 @@ const DEFAULT_SPECIES = [
   {code:"หนู", th:"หนู (Rat)", key:"s"},
   {code:"กระรอก", th:"กระรอก (Squirrel)", key:"d"},
   {code:"Bird", th:"นก (อื่นๆ)", key:"f"},
-  {code:"HUMAN", th:"คน / ยานพาหนะ", key:"h"},
+  {code:"HUMAN", th:"คน / ยานพาหนะ (ยังไม่แยกกลุ่ม)", key:"h"},
+  {code:"HUMAN-Staff", th:"คน: ทีมงานติดตั้ง/ติดตามกล้อง", key:"x"},
+  {code:"HUMAN-Forager", th:"คน: เข้าป่าหาของป่า", key:"c"},
   {code:"Domestic", th:"สัตว์เลี้ยง/ปศุสัตว์", key:"j"},
   {code:"Unknown", th:"ไม่ทราบชนิด", key:"k"},
 ];
-const NON_ANIMAL = new Set(["EMPTY","HUMAN"]);
+const NON_ANIMAL = new Set(["EMPTY","HUMAN","HUMAN-Staff","HUMAN-Forager"]);
 const AGES = ["ADT","SDT","JVN","YUG"];
 const SEXES = ["M","F","U"];
-const FREE_KEYS = "lxcvbnm".split("");
+const FREE_KEYS = "vbnm".split("");
 
 let state = loadState();      // {species:[], labels:{key:{...}}, cams:{folder:camId}, settings}
 let items = [];               // {file, rel, folder, name, isVid, ts, key}
@@ -273,8 +310,19 @@ let view = [];                // indices into items
 let pos = 0;
 let zoom = 1;
 
+function addHumanGroups(list){   // add the two people groups to a species list saved before they existed
+  const used = new Set(list.map(x => x.key).filter(Boolean));
+  let at = list.findIndex(x => x.code === "HUMAN"); at = at < 0 ? list.length : at + 1;
+  for(const d of DEFAULT_SPECIES.filter(x => x.code.startsWith("HUMAN-"))){
+    if(list.some(x => x.code === d.code)) continue;
+    const key = !used.has(d.key) ? d.key : ("vbnm".split("").find(k => !used.has(k)) || "");
+    if(key) used.add(key);
+    list.splice(at++, 0, {...d, key});
+  }
+  const h = list.find(x => x.code === "HUMAN"); if(h && h.th === "คน / ยานพาหนะ") h.th = "คน / ยานพาหนะ (ยังไม่แยกกลุ่ม)";
+}
 function loadState(){
-  try{ const s = JSON.parse(localStorage.getItem(STORE)); if(s && s.species) return s; }catch(e){}
+  try{ const s = JSON.parse(localStorage.getItem(STORE)); if(s && s.species){ addHumanGroups(s.species); return s; } }catch(e){}
   return {species: DEFAULT_SPECIES.slice(), labels:{}, cams:{}, settings:{}};
 }
 let saveT;
@@ -687,6 +735,7 @@ function applyFilter(reset){
     const l = lab(it);
     if(f==="todo" && l?.species) return;
     if(f==="done" && !l?.species) return;
+    if(spSel && l?.species !== spSel) return;
     if(f.startsWith("ai-")){ const c = aiClass(it); if(f==="ai-animal" && c!=="animal") return; if(f==="ai-empty" && c!=="none") return; if(f==="ai-none" && c!==null) return; }
     view.push(i);
   });
@@ -695,7 +744,63 @@ function applyFilter(reset){
   render();
 }
 $("filter").onchange = () => applyFilter(false);
-$("camFilter").onchange = () => applyFilter(true);
+$("camFilter").onchange = () => { applyFilter(true); if(albumOpen()) renderAlbum(); };
+
+/* ---------- Species album (review labelled images) ---------- */
+let spSel = "", aSel = new Set(), aLast = -1, aObs = null;
+function albumOpen(){ return !$("album").hidden; }
+function refreshSpFilter(){
+  const c = {}; for(const it of items){ const s = lab(it)?.species; if(s) c[s] = (c[s]||0) + 1; }
+  const codes = Object.keys(c).sort((a,b) => c[b]-c[a]);
+  if(spSel && !c[spSel]) codes.unshift(spSel);
+  $("spFilter").innerHTML = `<option value="">${spSel ? "✕ ทุกชนิด (ปิดอัลบั้ม)" : "🖼️ อัลบั้มชนิด…"}</option>` +
+    codes.map(k => `<option value="${esc(k)}">${esc(spName(k))} (${c[k]||0})</option>`).join("");
+  $("spFilter").value = spSel;
+}
+function openAlbum(code){
+  spSel = code; aSel.clear(); aLast = -1;
+  if(!code){ $("album").hidden = true; refreshSpFilter(); applyFilter(false); return; }
+  if($("filter").value === "todo") $("filter").value = "all";
+  applyFilter(false); refreshSpFilter();
+  $("album").hidden = false; renderAlbum();
+}
+function renderAlbum(){
+  const g = $("aGrid"); aObs?.disconnect();
+  const ev = new Set(view.map(i => camOf(items[i]) + "#" + items[i].camEvent));
+  $("aTitle").textContent = spName(spSel);
+  $("aInfo").textContent = ` · ${view.length} ภาพ · ${ev.size} event` + ($("camFilter").value ? ` · กล้อง ${$("camFilter").value}` : "");
+  $("aMoveTo").innerHTML = state.species.map(x => `<option value="${esc(x.code)}">${x.key ? "["+esc(x.key)+"] " : ""}${esc(spName(x.code))}</option>`).join("");
+  updAlbumBar();
+  if(!view.length){ g.innerHTML = `<div class="empty">ไม่มีภาพของชนิดนี้แล้ว</div>`; return; }
+  g.innerHTML = view.map((i, p) => { const it = items[i], l = lab(it) || {};
+    return `<div class="at ${aSel.has(it.key) ? "sel" : ""}" data-p="${p}" title="${esc(it.rel)}">${it.isVid ? `<span class="vic">🎬</span>` : ""}${l.count > 1 ? `<span class="cnt">×${l.count}</span>` : ""}<img data-k="${i}" alt=""><div class="cap">${esc(camOf(it))} · ${it.ts ? fmt(it.ts).slice(0,16) : "ไม่มีเวลา"} · E${it.camEvent}</div></div>`; }).join("");
+  aObs = new IntersectionObserver(es => es.forEach(e => { if(!e.isIntersecting) return; const im = e.target; aObs.unobserve(im);
+    thumbSrc(items[+im.dataset.k]).then(u => { if(u) im.src = u; }).catch(()=>{}); }), {root: g, rootMargin: "300px"});
+  g.querySelectorAll("img[data-k]").forEach(im => aObs.observe(im));
+}
+function updAlbumBar(){ const n = aSel.size; $("aMove").disabled = !n; $("aMove").textContent = n ? `✏️ เปลี่ยนชนิด ${n} ภาพที่เลือก` : "✏️ เลือกภาพก่อน"; }
+$("aGrid").onclick = e => {
+  const t = e.target.closest(".at"); if(!t) return; const p = +t.dataset.p;
+  if(e.shiftKey && aLast >= 0){ const [a,b] = [Math.min(aLast,p), Math.max(aLast,p)]; for(let q=a;q<=b;q++) aSel.add(items[view[q]].key); }
+  else { const k = items[view[p]].key; aSel.has(k) ? aSel.delete(k) : aSel.add(k); aLast = p; }
+  $("aGrid").querySelectorAll(".at").forEach(el => el.classList.toggle("sel", aSel.has(items[view[+el.dataset.p]].key)));
+  updAlbumBar();
+};
+$("aGrid").ondblclick = e => { const t = e.target.closest(".at"); if(!t) return; pos = +t.dataset.p; $("album").hidden = true; render(); };
+$("aAll").onclick = () => { view.forEach(i => aSel.add(items[i].key)); renderAlbum(); };
+$("aNone").onclick = () => { aSel.clear(); renderAlbum(); };
+$("aClose").onclick = () => openAlbum("");
+$("aSize").oninput = () => $("aGrid").style.setProperty("--asz", $("aSize").value + "px");
+$("aMove").onclick = () => albumRelabel($("aMoveTo").value);
+function albumRelabel(code){
+  if(!aSel.size || !code) return;
+  const n = aSel.size;
+  for(const it of items){ if(!aSel.has(it.key)) continue; const l = ensure(it); l.species = code;
+    if(NON_ANIMAL.has(code)){ delete l.count; delete l.age; delete l.sex; } else if(l.count == null) l.count = 1; }
+  aSel.clear(); saveState(); applyFilter(false); refreshSpFilter(); renderAlbum(); renderStats();
+  toast(`เปลี่ยน ${n} ภาพเป็น ${spName(code)} แล้ว`);
+}
+$("spFilter").onchange = () => openAlbum($("spFilter").value);
 $("gap").onchange = () => { computeEvents(); state.settings.gap = $("gap").value; saveState(); render(); };
 
 /* ---------- Rendering ---------- */
@@ -745,10 +850,59 @@ function fmt(ts){ const d=new Date(ts); const p=n=>String(n).padStart(2,"0"); re
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function spName(code){ const s = state.species.find(x=>x.code===code); return s ? (s.th ? `${s.code} · ${s.th}` : s.code) : code; }
 
+/* ---------- Auto exposure (display only) ---------- */
+const aeCache = new Map();
+function aeCurve(px){            // px: RGBA Uint8ClampedArray of a small image (camera info bar removed)
+  const B = 64, h = new Float64Array(B), Ls = [];
+  for(let i=0;i<px.length;i+=4){ const L = (0.299*px[i] + 0.587*px[i+1] + 0.114*px[i+2]) / 255; Ls.push(L); }
+  let use = Ls.filter(L => L < 0.965);              // ignore blown-out (flash-clipped) pixels
+  if(use.length < Ls.length * 0.05) use = Ls;
+  for(const L of use) h[Math.min(B-1, Math.floor(L*B))]++;
+  const cap = use.length / B * 2.5; let ex = 0;     // clip-limited histogram equalisation
+  for(let i=0;i<B;i++){ if(h[i] > cap){ ex += h[i]-cap; h[i] = cap; } }
+  let cdf = [], c = 0; for(let i=0;i<B;i++){ c += h[i] + ex/B; cdf.push(c); }
+  const N = 33, t = [];
+  for(let k=0;k<N;k++){ const x = k/(N-1), f = x*B - 1; const eq = f < 0 ? (x*B)*cdf[0]/c : (cdf[Math.min(B-1,Math.floor(f))] + (cdf[Math.min(B-1,Math.ceil(f))]-cdf[Math.min(B-1,Math.floor(f))])*(f-Math.floor(f)))/c;
+    t.push(0.75*eq + 0.25*x); }
+  t[0] = 0; t[N-1] = 1;
+  // brightness target: median of mapped pixels ~0.42
+  const m = use.map(L => { const f=L*(N-1), i=Math.min(N-2,Math.floor(f)); return t[i]+(t[i+1]-t[i])*(f-i); }).sort((a,b)=>a-b)[use.length>>1];
+  let g = 1; if(m < 0.32 || m > 0.6) g = Math.min(2.2, Math.max(0.45, Math.log(0.42)/Math.log(Math.min(0.98,Math.max(0.02,m)))));
+  return t.map(v => Math.pow(v, g).toFixed(3)).join(" ");
+}
+function aeFromSource(src, w0, h0){
+  const W = 160, H = Math.max(1, Math.round(h0 * W / w0)), cut = Math.round(H * 0.94);
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d", {willReadFrequently:true}); x.drawImage(src, 0, 0, W, H);
+  return aeCurve(x.getImageData(0, 0, W, cut).data);
+}
+async function aeTable(it){
+  if(aeCache.has(it.key)) return aeCache.get(it.key);
+  const bmp = await createImageBitmap(it.file, {resizeWidth: 320, resizeQuality: "low"});
+  const t = aeFromSource(bmp, bmp.width, bmp.height); bmp.close?.();
+  aeCache.set(it.key, t); trim(aeCache, 2000); return t;
+}
+function aeSet(table){ ["aeR","aeG","aeB"].forEach(id => $(id).setAttribute("tableValues", table)); }
+function aeOn(){ return $("autoExp").checked; }
+function aeApply(it, v){
+  const btn = v.querySelector(".aebtn"); if(btn) btn.classList.toggle("on", aeOn());
+  const media = () => v.querySelector(".media, .aviwrap canvas");
+  const set = t => { if(items[view[pos]] !== it) return; const m = media(); if(!m) return; if(t && aeOn()){ aeSet(t); m.style.filter = "url(#autoEx)"; } else m.style.filter = ""; };
+  if(!aeOn()){ set(null); return; }
+  if(aeCache.has(it.key)) return set(aeCache.get(it.key));
+  if(!it.isVid){ aeTable(it).then(set).catch(()=>{}); return; }
+  setTimeout(() => {                                // video: sample the first shown frame
+    const m = media(); if(!m || items[view[pos]] !== it) return;
+    try{ const w = m.videoWidth || m.width, h = m.videoHeight || m.height; if(!w) return;
+      const t = aeFromSource(m, w, h); aeCache.set(it.key, t); set(t); }catch(e){}
+  }, 900);
+}
+function aeToggle(){ $("autoExp").checked = !$("autoExp").checked; state.settings.autoExp = $("autoExp").checked; saveState(); const it = items[view[pos]]; if(it) aeApply(it, $("viewer")); toast(aeOn() ? "☀️ ปรับแสงอัตโนมัติ: เปิด" : "ปรับแสงอัตโนมัติ: ปิด (ภาพต้นฉบับ)"); }
+
 function render(){
   renderSpecies();
   const v = $("viewer");
-  v.querySelectorAll(".media,.info,.tag,.nav,.aisug,.ov").forEach(n=>n.remove());
+  v.querySelectorAll(".media,.info,.tag,.nav,.aisug,.ov,.aebtn").forEach(n=>n.remove());
   const it = items[view[pos]];
   if(!it){
     if(items.length){ $("empty").style.display=""; $("empty").innerHTML = "<h2>ไม่มีภาพในตัวกรองนี้</h2>"; }
@@ -777,7 +931,14 @@ function render(){
   v.insertAdjacentHTML("beforeend",
     `<div class="info">${pos+1}/${view.length} · <b>${esc(camOf(it))}</b> · ${fmt(it.ts)}${it.fromExif||it.isVid?"":" ⚠️"} · Event ${it.camEvent}<br><span style="opacity:.75">${esc(it.rel)}</span></div>
      <div class="tag ${l?.species?"":"none"}">${l?.species ? esc(spName(l.species)) + (l.count>1?` ×${l.count}`:"") : "ยังไม่คัดแยก"}</div>
-     <button class="nav l" onclick="go(-1)">‹</button><button class="nav r" onclick="go(1)">›</button>`);
+     <button class="nav l" onclick="go(-1)">‹</button><button class="nav r" onclick="go(1)">›</button>
+     <button class="aebtn" title="ปรับแสงอัตโนมัติ เปิด/ปิด (คีย์ L) · กดค้างเพื่อดูภาพต้นฉบับ">☀️ ปรับแสง</button>`);
+  const aeb = v.querySelector(".aebtn");
+  aeb.onclick = aeToggle;
+  aeb.onpointerdown = () => { const m = v.querySelector(".media, .aviwrap canvas"); if(m && aeOn()) aeb._t = setTimeout(()=>{ m.style.filter = ""; aeb._held = true; }, 250); };
+  aeb.onpointerup = aeb.onpointerleave = () => { clearTimeout(aeb._t); if(aeb._held){ aeb._held = false; aeb._skip = true; aeApply(it, v); } };
+  aeb.addEventListener("click", e => { if(aeb._skip){ aeb._skip = false; e.stopImmediatePropagation(); } }, true);
+  aeApply(it, v);
   const sug = aiSuggest(it);
   if(sug) v.insertAdjacentHTML("beforeend", `<div class="aisug">🤖 ${esc(sug.text)}${sug.code && !l?.species ? ` — <kbd>Enter</kbd> ยอมรับ` : ""}</div>`);
   const im = v.querySelector("img.media");
@@ -823,6 +984,7 @@ function renderStats(){
   const total = items.length;
   const done = items.filter(i => lab(i)?.species).length;
   $("progTxt").textContent = `${done} / ${total}`;
+  if(typeof refreshSpFilter === "function" && document.activeElement !== $("spFilter")) refreshSpFilter();
   $("progBar").style.width = total ? (done/total*100)+"%" : 0;
   const c = {}; const ev = {};
   for(const it of items){ const s = lab(it)?.species; if(!s) continue; c[s]=(c[s]||0)+1; (ev[s] ||= new Set()).add(camOf(it)+"#"+it.camEvent); }
@@ -833,6 +995,7 @@ function renderStats(){
 /* ---------- Editing ---------- */
 function ensure(it){ return state.labels[it.key] ||= {}; }
 function setSpecies(code){
+  if(albumOpen()){ if(aSel.size) albumRelabel(code); else toast("เลือกภาพในอัลบั้มก่อน แล้วกดชนิดที่ถูกต้อง"); return; }
   const it = items[view[pos]]; if(!it) return;
   const l = ensure(it);
   l.species = code;
@@ -882,12 +1045,21 @@ $("btnAddSp").onclick = () => {
   $("newSp").value = ""; saveState(); render();
 };
 $("newSp").onkeydown = e => { if(e.key==="Enter") $("btnAddSp").click(); };
-["autoNext","skipDone","exportEmpty"].forEach(id => { const el=$(id); if(state.settings[id]!=null) el.checked = state.settings[id]; el.onchange = () => { state.settings[id]=el.checked; saveState(); }; });
+["autoNext","skipDone","exportEmpty","autoExp"].forEach(id => { const el=$(id); if(state.settings[id]!=null) el.checked = state.settings[id]; el.onchange = () => { state.settings[id]=el.checked; saveState(); }; });
 if(state.settings.gap) $("gap").value = state.settings.gap;
 
 document.addEventListener("keydown", e => {
-  if(e.target.matches("input,select,textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if(e.target.matches("input,select,textarea")) return;
   const k = e.key.toLowerCase();
+  if(albumOpen()){
+    if(k === "escape"){ openAlbum(""); return; }
+    if(k === "a" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); $("aAll").click(); return; }
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    const sp = state.species.find(x => x.key && x.key === k);
+    if(sp && aSel.size){ albumRelabel(sp.code); } else if(sp) toast("เลือกภาพในอัลบั้มก่อน แล้วกดคีย์ลัดชนิดที่ถูกต้อง");
+    return;
+  }
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
   if(k==="arrowright"){ go(1); e.preventDefault(); return; }
   if(k==="arrowleft"){ go(-1); e.preventDefault(); return; }
   if(k==="g"){ applyEvent(); return; }
@@ -897,6 +1069,7 @@ document.addEventListener("keydown", e => {
   if(k==="backspace"||k==="delete"){ clearCur(); e.preventDefault(); return; }
   if(k==="+"||k==="="){ const it=items[view[pos]]; if(it) setField("count", (lab(it)?.count||0)+1); return; }
   if(k==="-"){ const it=items[view[pos]]; if(it) setField("count", Math.max(1,(lab(it)?.count||1)-1)); return; }
+  if(k==="l" && !state.species.some(x => x.key === "l")){ aeToggle(); return; }
   const s = state.species.find(x => x.key && x.key === k);
   if(s){ setSpecies(s.code); e.preventDefault(); }
 });
